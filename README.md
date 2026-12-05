@@ -1,0 +1,59 @@
+# Spindle
+
+Spindle 把手机上正在播放的音乐显示成一张转动的黑胶唱片，并显示同步歌词。它不播放音乐，而是读取其他音乐 app（YouTube Music、Spotify 等）的媒体会话（media session），所以可以搭配任何播放器使用。
+
+Windows 版在另一个仓库：[SpindleDesktop](https://github.com/xingxiay/SpindleDesktop)。
+
+## 功能
+
+- **唱机画面：** 唱片按 33⅓、45 或 78 转旋转，可以选黑色、彩色或透明唱片，有唱臂和惯性。可以拖动唱片来调整进度（搓碟）。
+- **六种主题：** 专辑色、暗夜、胡桃木、象牙白、极光、霓虹。
+- **同步歌词：** 来源是 LRCLIB；开启后也会查网易云音乐。有全屏歌词模式。
+- **歌词翻译：** 可以选择翻译成哪种语言。简体中文优先用网易云自带的翻译，其他语言用 Google 机器翻译。
+- **悬浮歌词：** 显示在其他 app 上面，可以调整行数、宽度、文字大小、颜色和背景。可以锁定成点击穿透，也可以从快速设置（Quick Settings）的磁贴开关。
+- **通知栏卡片：** 一张固定的正在播放卡片，带播放控制。
+- **桌面小组件（widget）：** 封套、唱机、唱片、横条，共四种。
+- **画面效果：** 质量优先、平衡、流畅优先，以及自动。自动模式在 Android 12 或更旧的设备上用流畅优先。
+- **OLED 防烧屏：** 画面定时微移，没操作时按钮淡出、屏幕调暗。预设关闭。
+- **界面语言：** 英文、简体中文。
+
+## 系统要求
+
+- Android 10（API 29）或更新。
+- 需要**通知使用权**（Notification Access）才能读取正在播放的音乐。
+- 悬浮歌词需要"显示在其他应用上层"的权限。
+
+## 编译
+
+需要 Android Studio（自带 JDK）和 Android SDK 37。
+
+```
+gradlew assembleRelease     # 输出 app/build/outputs/apk/release/app-release.apk
+gradlew testDebugUnitTest   # 单元测试
+```
+
+目前正式版用 debug key 签名，只适合自己安装测试。要发给别人之前，先换成自己的 keystore。
+
+## 代码结构
+
+代码在 `app/src/main/java/com/spindle/vinyl/`：
+
+| 文件夹 | 内容 |
+|---|---|
+| `core/` | 共用的数据模型、设置（DataStore），以及 `PlayerHub`：全 app 唯一的"正在播放"状态 |
+| `media/` | 通知监听服务（NotificationListenerService）、媒体会话追踪、封面读取 |
+| `lyrics/` | 歌词查找、匹配、解析、缓存和翻译 |
+| `ui/` | Jetpack Compose 界面：唱机、歌词、设置 |
+| `floating/` | 悬浮歌词窗口和快速设置磁贴 |
+| `notify/` | 通知栏卡片 |
+| `widget/` | 桌面小组件（Glance） |
+
+数据单向流动：`media/` 把正在播放的状态发布到 `PlayerHub`，界面、通知、小组件和悬浮歌词都从它读取。歌词层用同样的方式通过 `LyricsHub` 发布。
+
+## 隐私
+
+- 查歌词时，只会把歌名、歌手和时长发给 LRCLIB，开启网易云时也会发给网易云音乐。
+- 机器翻译时，只发送歌词文字给 Google 翻译。
+- 不发送账号、设备 ID、播放器名称或收听记录。歌词和翻译结果会缓存在手机上。
+
+网易云和 Google 翻译用的是非官方接口，随时可能失效。
