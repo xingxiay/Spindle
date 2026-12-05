@@ -2,6 +2,7 @@ package com.spindle.vinyl.core
 
 import android.content.Context
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -130,7 +131,11 @@ private val Context.dataStore by preferencesDataStore(
     corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
 )
 
-class SettingsRepository private constructor(private val context: Context) {
+/**
+ *  How [Settings] are stored: the one place that knows the keys. A new setting needs a key, a line
+ *  in [write] and a line in [read]; SettingsCodecTest fails when one of them is missing.
+ */
+internal object SettingsCodec {
     private object K {
         val pin = booleanPreferencesKey("pin_notification")
         val spin = booleanPreferencesKey("spin_on_surfaces")
@@ -166,48 +171,41 @@ class SettingsRepository private constructor(private val context: Context) {
         val floatingWidth = floatPreferencesKey("floating_width")
     }
 
-    /** The current settings; the defaults if the file can't be read (I/O error). */
-    val settings: Flow<Settings> = context.dataStore.data
-        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
-        .map { it.toSettings() }
-        .distinctUntilChanged()
-
-    suspend fun update(transform: (Settings) -> Settings) {
-        context.dataStore.edit { prefs ->
-            val s = transform(prefs.toSettings())
-            prefs[K.pin] = s.pinNotification
-            prefs[K.spin] = s.spinOnSurfaces
-            prefs[K.rpm] = s.rpm.name
-            prefs[K.disc] = s.discStyle.name
-            prefs[K.inertia] = s.inertia
-            prefs[K.tonearm] = s.showTonearm
-            prefs[K.scratch] = s.scratchToSeek
-            prefs[K.screenOn] = s.keepScreenOn
-            prefs[K.oled] = s.oledProtection
-            prefs[K.ambient] = s.ambientStrength
-            prefs[K.haptics] = s.haptics
-            prefs[K.theme] = s.themeMode.name
-            prefs[K.ignored] = s.ignoredPackages
-            prefs[K.skin] = s.skin.name
-            prefs[K.coverSize] = s.coverSize
-            prefs[K.lyrics] = s.lyricsEnabled
-            prefs[K.translationLanguage] = s.translationLanguage
-            prefs.remove(K.lyricsTranslation)
-            prefs[K.lyricsNetease] = s.lyricsNetease
-            prefs[K.stageLyrics] = s.stageLyrics.name
-            prefs[K.stageLines] = s.stageLines.name
-            prefs[K.effects] = s.effects.name
-            prefs[K.floating] = s.floatingLyrics
-            prefs[K.floatingLocked] = s.floatingLocked
-            prefs[K.floatingTextSize] = s.floatingTextSize
-            prefs[K.floatingColor] = s.floatingColor.name
-            prefs[K.floatingBackground] = s.floatingBackground
-            prefs[K.floatingX] = s.floatingX
-            prefs[K.floatingY] = s.floatingY
-            prefs[K.floatingLines] = s.floatingLines.name
-            prefs[K.floatingWidth] = s.floatingWidth
-        }
+    fun write(prefs: MutablePreferences, s: Settings) {
+        prefs[K.pin] = s.pinNotification
+        prefs[K.spin] = s.spinOnSurfaces
+        prefs[K.rpm] = s.rpm.name
+        prefs[K.disc] = s.discStyle.name
+        prefs[K.inertia] = s.inertia
+        prefs[K.tonearm] = s.showTonearm
+        prefs[K.scratch] = s.scratchToSeek
+        prefs[K.screenOn] = s.keepScreenOn
+        prefs[K.oled] = s.oledProtection
+        prefs[K.ambient] = s.ambientStrength
+        prefs[K.haptics] = s.haptics
+        prefs[K.theme] = s.themeMode.name
+        prefs[K.ignored] = s.ignoredPackages
+        prefs[K.skin] = s.skin.name
+        prefs[K.coverSize] = s.coverSize
+        prefs[K.lyrics] = s.lyricsEnabled
+        prefs[K.translationLanguage] = s.translationLanguage
+        prefs.remove(K.lyricsTranslation)
+        prefs[K.lyricsNetease] = s.lyricsNetease
+        prefs[K.stageLyrics] = s.stageLyrics.name
+        prefs[K.stageLines] = s.stageLines.name
+        prefs[K.effects] = s.effects.name
+        prefs[K.floating] = s.floatingLyrics
+        prefs[K.floatingLocked] = s.floatingLocked
+        prefs[K.floatingTextSize] = s.floatingTextSize
+        prefs[K.floatingColor] = s.floatingColor.name
+        prefs[K.floatingBackground] = s.floatingBackground
+        prefs[K.floatingX] = s.floatingX
+        prefs[K.floatingY] = s.floatingY
+        prefs[K.floatingLines] = s.floatingLines.name
+        prefs[K.floatingWidth] = s.floatingWidth
     }
+
+    fun read(prefs: Preferences): Settings = prefs.toSettings()
 
     private fun Preferences.toSettings(): Settings {
         val d = Settings()
@@ -244,6 +242,18 @@ class SettingsRepository private constructor(private val context: Context) {
             floatingLines = this[K.floatingLines]?.let { n -> FloatingLines.entries.firstOrNull { it.name == n } } ?: d.floatingLines,
             floatingWidth = (this[K.floatingWidth] ?: d.floatingWidth).coerceIn(0f, 1f),
         )
+    }
+}
+
+class SettingsRepository private constructor(private val context: Context) {
+    /** The current settings; the defaults if the file can't be read (I/O error). */
+    val settings: Flow<Settings> = context.dataStore.data
+        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+        .map { SettingsCodec.read(it) }
+        .distinctUntilChanged()
+
+    suspend fun update(transform: (Settings) -> Settings) {
+        context.dataStore.edit { prefs -> SettingsCodec.write(prefs, transform(SettingsCodec.read(prefs))) }
     }
 
     companion object {

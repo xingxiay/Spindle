@@ -378,29 +378,18 @@ internal object SessionTracker {
 
     private fun isIgnored(e: Entry) = e.pkg in ignored
 
-    /**
-     *  1. The user's pick stays while it exists, unless it is not playing and another session
-     *     started playing after the pick was made.
-     *  2. Else the most recently started playing session.
-     *  3. Else the session already shown (now paused), so pausing never empties the screen.
-     *  4. Else the most recently played one, preferring sessions that have metadata.
-     *  Ignored packages are only ever shown when the user picks them explicitly.
-     */
+    /** The session to show, by the rules of [SessionChoice.choose]. */
     private fun choose(): Entry? {
-        val picked = userSelectedId?.let { id -> entries.values.firstOrNull { it.id == id } }
-        if (picked != null) {
-            val preempted = !picked.snapshot.isPlaying && entries.values.any {
-                it !== picked && !isIgnored(it) && it.snapshot.isPlaying && it.playingSince > userSelectedAt
-            }
-            if (!preempted) return picked
-        }
-        userSelectedId = null
-        val candidates = entries.values.filter { !isIgnored(it) }
-        candidates.filter { it.snapshot.isPlaying }.maxByOrNull { it.playingSince }?.let { return it }
-        shown?.takeIf { it.alive && !isIgnored(it) }?.let { return it }
-        return candidates.maxWithOrNull(
-            compareBy<Entry>({ it.metadata != null }, { it.playingSince }, { -it.order })
+        val choice = SessionChoice.choose(
+            entries.values.map {
+                SessionChoice.Candidate(it, it.id, isIgnored(it), it.snapshot.isPlaying, it.playingSince, it.metadata != null, it.order)
+            },
+            userSelectedId,
+            userSelectedAt,
+            shown?.takeIf { it.alive },
         )
+        if (!choice.keepPick) userSelectedId = null
+        return choice.shown
     }
 
     private fun evaluate() {

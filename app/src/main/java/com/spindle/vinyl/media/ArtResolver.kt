@@ -151,10 +151,18 @@ internal class ArtResolver(private val context: Context) {
         return Art(key, own, paletteOf(own)).also { arts.put(key, it) }
     }
 
-    /** Null for an HTTP error, an oversized download or an unsupported scheme; throws on I/O or decode errors. */
+    /**
+     *  Null for an HTTP error, an oversized download or an unsupported scheme; throws on I/O or decode errors.
+     *
+     *  The URI comes from another app's metadata, so it is not trusted. file: is refused: scoped
+     *  storage leaves us no access to other apps' files, so the only files such a URI could open
+     *  are our own. Hosts are not filtered: players of a home media server, or with a local proxy,
+     *  legitimately hand out LAN and loopback addresses, and an app that can reach the network
+     *  could ask those hosts itself; all we do with the answer is try to decode it as an image.
+     */
     private suspend fun decodeUri(uri: Uri): Bitmap? = when (uri.scheme?.lowercase()) {
         "http", "https" -> download(uri)?.let { decode(ImageDecoder.createSource(ByteBuffer.wrap(it))) }
-        "content", "android.resource", "file" -> decode(ImageDecoder.createSource(context.contentResolver, uri))
+        "content", "android.resource" -> decode(ImageDecoder.createSource(context.contentResolver, uri))
         else -> null
     }
 
