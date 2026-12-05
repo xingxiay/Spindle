@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 固定的“正在播放”通知 -->
+    <string name="notif_channel_name">正在播放</string>
+    <string name="notif_channel_description">在通知栏中固定显示正在旋转的黑胶唱片。</string>
+    <string name="notif_idle_title">暂无播放</string>
+    <string name="notif_idle_text">点按 ▶ 继续播放</string>
+    <string name="notif_access_title">Spindle 暂时无法读取你的音乐</string>
+    <string name="notif_access_text">点按以授予通知使用权</string>
+    <string name="notif_buffering">正在缓冲…</string>
+
+    <!-- 播放按钮（通知与小部件） -->
+    <string name="widget_action_play">播放</string>
+    <string name="widget_action_pause">暂停</string>
+    <string name="widget_action_next">下一首</string>
+    <string name="widget_action_previous">上一首</string>
+
+    <!-- 主屏幕小部件 -->
+    <string name="widget_description">唱片从专辑封套中滑出，音乐播放时随之旋转。</string>
+    <string name="widget_idle_title">暂无播放</string>
+    <string name="widget_idle_text">点按 ▶ 继续播放上次的音乐</string>
+    <string name="widget_access_title">需要通知使用权</string>
+    <string name="widget_access_text">点按以设置 Spindle</string>
+    <string name="widget_buffering">正在缓冲…</string>
+
+    <!-- 小部件列表：每种一项 -->
+    <string name="widget_sleeve_label">Spindle · 封套</string>
+    <string name="widget_turntable_label">Spindle · 唱机</string>
+    <string name="widget_turntable_description">主屏幕上的黑胶唱机：音乐播放时唱片在转盘上旋转，唱臂落在唱片上。</string>
+    <string name="widget_record_label">Spindle · 唱片</string>
+    <string name="widget_record_description">只有一张旋转的唱片。点按即可播放或暂停。</string>
+    <string name="widget_bar_label">Spindle · 横条</string>
+    <string name="widget_bar_description">细长的横条：旋转的小唱片、歌曲信息和播放控制。</string>
+</resources>

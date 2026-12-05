@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Turntable deck for the small widget and the expanded notification. All layers fill the same box
+    and centre a square (fitCenter / the ProgressBar's aspect-preserving indeterminate bounds), so the
+    static disc bitmap, the spinning layer and the tonearm stay aligned at any size.
+    One spinning layer per platter speed: indeterminateDuration can't be set at runtime.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:importantForAccessibility="noHideDescendants">
+
+    <ImageView
+        android:id="@+id/widget_disc"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter" />
+
+    <ProgressBar
+        android:id="@+id/widget_spin_33"
+        style="@style/widget_SpinLayer"
+        android:indeterminateDrawable="@drawable/widget_spin_deck"
+        android:indeterminateDuration="1800" />
+
+    <ProgressBar
+        android:id="@+id/widget_spin_45"
+        style="@style/widget_SpinLayer"
+        android:indeterminateDrawable="@drawable/widget_spin_deck"
+        android:indeterminateDuration="1333" />
+
+    <ProgressBar
+        android:id="@+id/widget_spin_78"
+        style="@style/widget_SpinLayer"
+        android:indeterminateDrawable="@drawable/widget_spin_deck"
+        android:indeterminateDuration="769" />
+
+    <ImageView
+        android:id="@+id/widget_arm"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter"
+        android:src="@drawable/widget_arm_up" />
+</FrameLayout>

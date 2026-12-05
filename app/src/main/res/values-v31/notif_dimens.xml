@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Expanded pinned card on Android 12+: ~208dp of content fits under the compact header. -->
+    <dimen name="notif_deck_size">104dp</dimen>
+    <dimen name="notif_progress_margin_top">12dp</dimen>
+    <dimen name="notif_side_button_size">52dp</dimen>
+    <dimen name="notif_side_button_padding">14dp</dimen>
+    <dimen name="notif_play_size">60dp</dimen>
+    <dimen name="notif_play_disc_size">52dp</dimen>
+    <dimen name="notif_play_icon_size">26dp</dimen>
+</resources>

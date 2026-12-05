@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 悬浮歌词：其他应用上方的窗口 -->
+    <string name="float_cd_smaller">缩小文字</string>
+    <string name="float_cd_larger">放大文字</string>
+    <string name="float_cd_lock">锁定位置</string>
+    <string name="float_cd_close">关闭悬浮歌词</string>
+    <string name="float_cd_lines">显示行数：%1$d 行</string>
+    <string name="float_locked_toast">歌词已锁定，可在快捷设置或 Spindle 设置中解锁。</string>
+
+    <!-- 悬浮歌词：快捷设置图块 -->
+    <string name="float_tile_label">悬浮歌词</string>
+    <string name="float_tile_on">已开启</string>
+    <string name="float_tile_off">已关闭</string>
+    <string name="float_tile_locked">已锁定</string>
+    <string name="float_tile_needs_permission">需要授权</string>
+
+    <!-- 悬浮歌词：设置 -->
+    <string name="ui_float_title">悬浮歌词</string>
+    <string name="ui_float_desc">在其他应用上方显示正在唱的歌词</string>
+    <string name="ui_float_permission">要在其他应用上方显示，Spindle 需要“显示在其他应用的上层”权限。</string>
+    <string name="ui_float_permission_open">去授权</string>
+    <string name="ui_float_lock_title">锁定悬浮歌词</string>
+    <string name="ui_float_lock_desc">点按会穿透到下方的应用；可在此处或快捷设置图块中解锁</string>
+    <string name="ui_float_size_title">文字大小</string>
+    <string name="ui_float_size_value">%1$d sp</string>
+    <string name="ui_float_lines_title">行数</string>
+    <string name="ui_float_lines_desc">一次显示几行；有翻译时显示在正在唱的这一句下方</string>
+    <string name="ui_float_lines_one">1 行</string>
+    <string name="ui_float_lines_two">2 行</string>
+    <string name="ui_float_lines_three">3 行</string>
+    <string name="ui_float_lines_five">5 行</string>
+    <string name="ui_float_width_title">宽度</string>
+    <string name="ui_float_width_desc">从窄到屏幕允许的最宽</string>
+    <string name="ui_float_color_title">文字颜色</string>
+    <string name="ui_float_color_album">专辑色</string>
+    <string name="ui_float_color_white">白色</string>
+    <string name="ui_float_color_accent">主题色</string>
+    <string name="ui_float_background_title">背景</string>
+    <string name="ui_float_background_desc">文字背后磨砂玻璃的浓淡</string>
+    <string name="ui_float_hint">点按歌词显示控制按钮，拖动可移动位置，双指缩放可调整大小。在快捷设置中添加“悬浮歌词”图块，即可快速开关。</string>
+    <string name="ui_float_preview_prev2">前两句</string>
+    <string name="ui_float_preview_prev">上一句</string>
+    <string name="ui_float_preview_line">正在唱的这一句</string>
+    <string name="ui_float_preview_next">下一句</string>
+    <string name="ui_float_preview_next2">再下一句</string>
+</resources>

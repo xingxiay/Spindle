@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Spinning layer for the record half out of its sleeve (VinylArt.sleeveRecord). The composition is
+    1.4 : 1; in units of its height H the record is centred at (0.93 H, 0.48 H) with radius 0.435 H,
+    so the face covers x 49.5..136.5 of 140 and y 4.5..91.5 of 100. The inset fractions also make this
+    drawable's intrinsic aspect 1.4, so the ProgressBar centres it exactly like the ImageViews'
+    fitCenter centres the bitmaps.
+-->
+<rotate xmlns:android="http://schemas.android.com/apk/res/android"
+    android:fromDegrees="0"
+    android:toDegrees="360"
+    android:pivotX="66.42857%"
+    android:pivotY="48%">
+    <inset
+        android:drawable="@drawable/widget_spin_face"
+        android:insetLeft="35.35714%"
+        android:insetTop="4.5%"
+        android:insetRight="2.5%"
+        android:insetBottom="8.5%" />
+</rotate>

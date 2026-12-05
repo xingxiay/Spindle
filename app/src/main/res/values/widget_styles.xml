@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The spinning layer: an indeterminate ProgressBar whose drawable the host animates -->
+    <style name="widget_SpinLayer">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:visibility">gone</item>
+        <item name="android:indeterminate">true</item>
+        <item name="android:indeterminateOnly">true</item>
+        <item name="android:indeterminateBehavior">repeat</item>
+        <item name="android:interpolator">@android:anim/linear_interpolator</item>
+        <!-- Neutralise any tint the host theme puts on progress bars: multiply by white = unchanged -->
+        <item name="android:indeterminateTint">@android:color/white</item>
+        <item name="android:indeterminateTintMode">multiply</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:maxWidth">4000dp</item>
+        <item name="android:maxHeight">4000dp</item>
+        <item name="android:mirrorForRtl">false</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+
+    <!-- A layer of a composition: fills its box, aspect kept and centred like the others -->
+    <style name="widget_Layer">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+
+    <!-- Previous / next: a 44dp touch target with a 24dp icon, tinted at runtime -->
+    <style name="widget_SideButton">
+        <item name="android:layout_width">44dp</item>
+        <item name="android:layout_height">44dp</item>
+        <item name="android:padding">10dp</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:background">@drawable/widget_ripple_round</item>
+    </style>
+
+    <style name="widget_Text">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textDirection">locale</item>
+    </style>
+
+    <style name="widget_Text.Eyebrow">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:layout_marginBottom">3dp</item>
+    </style>
+
+    <style name="widget_Text.Title">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <style name="widget_Text.Subtitle">
+        <item name="android:textSize">13sp</item>
+        <item name="android:layout_marginTop">2dp</item>
+    </style>
+
+    <style name="widget_Time">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:textSize">11sp</item>
+    </style>
+</resources>

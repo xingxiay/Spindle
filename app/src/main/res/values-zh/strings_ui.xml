@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 唱片标签 -->
+    <string name="ui_label_rpm">%1$s 转</string>
+
+    <!-- 播放器 -->
+    <string name="ui_unknown_title">未知标题</string>
+    <string name="ui_buffering">加载中…</string>
+    <string name="ui_time_of">%1$s / %2$s</string>
+    <string name="ui_nothing_playing">暂无播放</string>
+    <string name="ui_nothing_playing_hint">在任意应用中播放音乐，它就会出现在唱机上。</string>
+    <string name="ui_connecting">正在连接媒体…</string>
+    <string name="ui_resume">继续播放</string>
+    <string name="ui_open_music_app">打开音乐应用</string>
+    <string name="ui_stage_hint">点按唱片以外的区域或按返回键退出</string>
+
+    <!-- 播放来源 -->
+    <string name="ui_sessions_title">本机正在播放</string>
+    <string name="ui_sessions_hint">长按或点 ⋮ 可隐藏你不想在唱机上显示的应用。</string>
+    <string name="ui_hidden_tag">已隐藏</string>
+    <string name="ui_hide_app">隐藏 %1$s</string>
+    <string name="ui_show_app">重新显示 %1$s</string>
+
+    <!-- 无障碍 -->
+    <string name="ui_cd_play">播放</string>
+    <string name="ui_cd_pause">暂停</string>
+    <string name="ui_cd_next">下一首</string>
+    <string name="ui_cd_previous">上一首</string>
+    <string name="ui_cd_seek">播放进度</string>
+    <string name="ui_cd_record">唱片。点按播放或暂停，转动可调整进度。</string>
+    <string name="ui_cd_open_app">打开 %1$s</string>
+    <string name="ui_cd_switch_player">切换播放器，共 %1$d 个</string>
+    <string name="ui_cd_stage">舞台模式</string>
+    <string name="ui_cd_settings">设置</string>
+    <string name="ui_cd_close">关闭</string>
+    <string name="ui_cd_more">更多选项</string>
+    <string name="ui_cd_done">已完成</string>
+    <string name="ui_state_spinning">正在转动</string>
+    <string name="ui_state_stopped">已停止</string>
+    <string name="ui_state_playing">正在播放</string>
+    <string name="ui_state_paused">已暂停</string>
+
+    <!-- 引导 -->
+    <string name="ui_onboarding_eyebrow">欢迎使用 Spindle</string>
+    <string name="ui_onboarding_title">你播放的每首歌，都在黑胶上转动。</string>
+    <string name="ui_onboarding_body">Spindle 会把你常用音乐应用中正在播放的歌曲，变成一张旋转的黑胶唱片，控制随手可及。</string>
+    <string name="ui_step_access_title">允许通知使用权</string>
+    <string name="ui_step_access_body">Android 通过这项权限让 Spindle 知道正在播放什么并进行控制。在列表中打开 Spindle，然后返回。</string>
+    <string name="ui_step_access_action">打开设置</string>
+    <string name="ui_step_notify_title">允许通知</string>
+    <string name="ui_step_notify_body">用于在通知栏固定显示正在播放的唱片卡片。可选。</string>
+    <string name="ui_step_notify_action">允许</string>
+    <string name="ui_step_done">已就绪</string>
+    <string name="ui_help_title">开关是灰色的？</string>
+    <string name="ui_help_body">对于非应用商店安装的应用，Android 会限制此设置。打开“应用信息”，点右上角 ⋮ → “允许受限制的设置”，然后重试。</string>
+    <string name="ui_help_action">打开应用信息</string>
+    <string name="ui_privacy">Spindle 只读取媒体会话（正在播放的内容），绝不读取你的消息。所有数据都不会离开你的设备。</string>
+
+    <!-- 设置 -->
+    <string name="ui_settings_title">设置</string>
+    <string name="ui_section_surfaces">通知与小组件</string>
+    <string name="ui_section_turntable">唱机</string>
+    <string name="ui_section_players">播放器</string>
+    <string name="ui_section_access">权限</string>
+    <string name="ui_section_about">关于</string>
+    <string name="ui_pin_title">固定的正在播放卡片</string>
+    <string name="ui_pin_desc">在通知栏常驻一张黑胶卡片</string>
+    <string name="ui_notifications_blocked">Spindle 的通知已关闭，因此无法显示卡片。</string>
+    <string name="ui_notifications_open">开启通知</string>
+    <string name="ui_spin_surfaces_title">在小组件和通知中旋转</string>
+    <string name="ui_spin_surfaces_desc">播放音乐时，那里的唱片也会转动</string>
+    <string name="ui_widget_title">添加小组件到桌面</string>
+    <string name="ui_widget_desc">为桌面挑选一种样式</string>
+    <string name="ui_rpm_title">转速</string>
+    <string name="ui_rpm_desc">唱片转动的速度</string>
+    <string name="ui_disc_title">唱片</string>
+    <string name="ui_disc_classic">经典黑胶</string>
+    <string name="ui_disc_tinted">彩胶</string>
+    <string name="ui_disc_clear">透明胶</string>
+    <string name="ui_inertia_title">惯性</string>
+    <string name="ui_inertia_desc">像真实转盘一样逐渐加速和减速</string>
+    <string name="ui_tonearm_title">唱臂</string>
+    <string name="ui_tonearm_desc">随歌曲进度从外圈移向内圈</string>
+    <string name="ui_scratch_title">搓碟调整进度</string>
+    <string name="ui_scratch_desc">转动唱片即可快进或后退</string>
+    <string name="ui_theme_title">主题</string>
+    <string name="ui_theme_system">跟随系统</string>
+    <string name="ui_theme_dark">深色</string>
+    <string name="ui_theme_light">浅色</string>
+    <string name="ui_ambient_title">环境光</string>
+    <string name="ui_ambient_desc">唱机背后模糊的专辑色彩光晕</string>
+    <string name="ui_screen_on_title">保持屏幕常亮</string>
+    <string name="ui_screen_on_desc">在 Spindle 打开时</string>
+    <string name="ui_oled_title">OLED 防烧屏</string>
+    <string name="ui_oled_desc">播放器和悬浮歌词轻微移动，8 秒未触碰隐藏按钮；屏幕常亮时 5 分钟后调暗，30 分钟后允许息屏</string>
+    <string name="ui_haptics_title">触感反馈</string>
+    <string name="ui_hidden_desc">在此关闭的应用永远不会显示在唱机上，例如视频应用。</string>
+    <string name="ui_hidden_empty">播放器播放内容后会出现在这里。</string>
+    <string name="ui_app_shown">显示</string>
+    <string name="ui_app_hidden">已隐藏</string>
+    <string name="ui_access_title">通知使用权</string>
+    <string name="ui_access_connected">已开启并已连接</string>
+    <string name="ui_access_waiting">已开启，等待系统连接</string>
+    <string name="ui_access_off">未开启：Spindle 无法知道正在播放什么</string>
+    <string name="ui_access_open">打开设置</string>
+    <string name="ui_access_reconnect">重新连接</string>
+    <string name="ui_version">版本 %1$s</string>
+
+    <!-- 外观（主题） -->
+    <string name="ui_section_look">外观</string>
+    <string name="ui_theme_mode_title">浅色或深色</string>
+    <string name="ui_theme_mode_desc">用于“专辑色”主题</string>
+    <string name="ui_skin_album">专辑色</string>
+    <string name="ui_skin_noir">暗夜</string>
+    <string name="ui_skin_walnut">胡桃木</string>
+    <string name="ui_skin_ivory">象牙白</string>
+    <string name="ui_skin_aurora">极光</string>
+    <string name="ui_skin_neon">霓虹</string>
+    <string name="ui_skin_album_desc">取色自专辑封面，可选浅色或深色</string>
+    <string name="ui_skin_noir_desc">单色纯黑，银色点缀，一束聚光</string>
+    <string name="ui_skin_walnut_desc">温暖的胡桃木与黄铜，复古音响的味道</string>
+    <string name="ui_skin_ivory_desc">明亮的纸张色调，墨黑色文字</string>
+    <string name="ui_skin_aurora_desc">播放时缓缓流动的极光</string>
+    <string name="ui_skin_neon_desc">午夜网格上的合成波霓虹</string>
+
+    <!-- 封面大小 -->
+    <string name="ui_cover_title">封面大小</string>
+    <string name="ui_cover_desc">专辑封面在唱片上所占的面积</string>
+    <string name="ui_cover_small">经典</string>
+    <string name="ui_cover_large">满版</string>
+
+    <!-- 歌词 -->
+    <string name="ui_section_lyrics">歌词</string>
+    <string name="ui_lyrics_title">显示歌词</string>
+    <string name="ui_lyrics_desc">为正在播放的歌曲查找同步歌词</string>
+    <string name="ui_lyrics_netease_title">使用网易云音乐</string>
+    <string name="ui_lyrics_netease_desc">中文歌曲的歌词更全</string>
+    <string name="ui_lyrics_privacy">查找歌词时，会将歌曲名和歌手发送给 LRCLIB；开启后也会发送给网易云音乐。</string>
+    <string name="ui_cd_lyrics_show">显示歌词</string>
+    <string name="ui_cd_lyrics_hide">隐藏歌词</string>
+    <string name="ui_cd_back_to_record">返回唱片</string>
+    <string name="ui_lyrics_open">打开歌词</string>
+    <string name="ui_lyrics_back_to_current">回到当前歌词</string>
+    <string name="ui_lyrics_wrong">歌词不对？重新搜索</string>
+    <string name="ui_lyrics_play_from">从这一句开始播放</string>
+    <string name="ui_lyrics_loading">正在查找歌词…</string>
+    <string name="ui_lyrics_not_found_title">没有找到这首歌的歌词</string>
+    <string name="ui_lyrics_not_found_body">已在%1$s中查找。</string>
+    <string name="ui_lyrics_source_netease">网易云音乐</string>
+    <string name="ui_lyrics_sources_both">%1$s 和 %2$s</string>
+    <string name="ui_lyrics_offline_title">当前处于离线状态</string>
+    <string name="ui_lyrics_offline_body">查找歌词需要联网，恢复网络后再试一次。</string>
+    <string name="ui_lyrics_failed_title">歌词加载失败</string>
+    <string name="ui_lyrics_failed_body">查找歌词时出了点问题。</string>
+    <string name="ui_lyrics_disabled_title">歌词已关闭</string>
+    <string name="ui_lyrics_disabled_body">开启后即可看到正在播放歌曲的同步歌词。</string>
+    <string name="ui_lyrics_enable">开启歌词</string>
+    <string name="ui_lyrics_instrumental">纯音乐</string>
+    <string name="ui_lyrics_instrumental_body">这首歌没有歌词，静静聆听吧。</string>
+    <string name="ui_lyrics_unsynced">这些歌词没有时间轴</string>
+    <string name="ui_lyrics_source">歌词来源：%1$s</string>
+    <string name="ui_lyrics_nothing">播放歌曲后即可查看歌词</string>
+    <string name="ui_try_again">重试</string>
+
+    <!-- 小组件库 -->
+    <string name="ui_widgets_sheet_title">添加小组件</string>
+    <string name="ui_widgets_sheet_hint">点按一个即可放到桌面上。</string>
+    <string name="ui_widgets_empty">此版本的 Spindle 中没有可用的小组件。</string>
+    <string name="ui_widget_add">添加</string>
+    <string name="ui_cd_widget_add">将“%1$s”添加到桌面</string>
+    <string name="ui_widget_waiting">请在桌面上确认…</string>
+    <string name="ui_widget_added">已添加到桌面</string>
+    <string name="ui_widget_manual_title">从桌面添加</string>
+    <string name="ui_widget_manual_unsupported">你的桌面不支持应用直接添加小组件，手动添加只需几秒：</string>
+    <string name="ui_widget_manual_no_response">桌面没有响应，请手动添加：</string>
+    <string name="ui_widget_manual_returned">还没出现在桌面上？请手动添加：</string>
+    <string name="ui_widget_step_1">长按桌面空白处</string>
+    <string name="ui_widget_step_2">点按“小组件”（部分手机叫“插件”）</string>
+    <string name="ui_widget_step_3">找到 Spindle，选择“%1$s”</string>
+    <string name="ui_widget_step_4">将它拖到桌面上</string>
+    <string name="ui_widget_coloros">ColorOS：双指捏合桌面或长按空白处 → 插件 → Spindle</string>
+    <string name="ui_widget_go_home">前往桌面</string>
+    <string name="ui_widget_got_it">知道了</string>
+    <string name="ui_stage_lyrics_title">全屏歌词大小</string>
+    <string name="ui_stage_lyrics_desc">全屏模式下歌词的大小，也可以在全屏时点 Aa 直接切换</string>
+    <string name="ui_stage_lyrics_normal">标准</string>
+    <string name="ui_stage_lyrics_large">大</string>
+    <string name="ui_stage_lyrics_huge">特大</string>
+    <string name="ui_cd_stage_lyrics_size">歌词大小</string>
+    <string name="ui_stage_lines_title">全屏歌词行数</string>
+    <string name="ui_stage_lines_desc">全屏时一次显示几行歌词。自动：平板或横屏显示全部，竖着的手机显示 1 行</string>
+    <string name="ui_stage_lines_auto">自动</string>
+    <string name="ui_stage_lines_one">1 行</string>
+    <string name="ui_stage_lines_three">3 行</string>
+    <string name="ui_stage_lines_five">5 行</string>
+    <string name="ui_stage_lines_all">全部</string>
+    <string name="ui_cd_stage_lines">歌词行数</string>
+    <string name="ui_effects_title">画面效果</string>
+    <string name="ui_effects_desc">质量优先：所有玻璃都实时模糊。平衡：只有大面板保留较轻的模糊。流畅优先：半透明玻璃、不做实时模糊，适合较旧或较慢的设备。</string>
+    <string name="ui_effects_auto">自动</string>
+    <string name="ui_effects_quality">质量优先</string>
+    <string name="ui_effects_balanced">平衡</string>
+    <string name="ui_effects_smooth">流畅优先</string>
+    <string name="ui_effects_auto_smooth">自动：本机使用流畅优先（Android 12 或更旧）</string>
+    <string name="ui_effects_auto_quality">自动：本机使用质量优先</string>
+</resources>

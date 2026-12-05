@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Spindle turntable widget: a record player seen from above. Default 4x3; resizes down to 2x2 (compact
+    control strip) and up freely. Updates are pushed by WidgetSync, so no periodic updates.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_turntable_description"
+    android:initialLayout="@layout/widget_initial_clear"
+    android:minWidth="250dp"
+    android:minHeight="180dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="110dp"
+    android:previewImage="@drawable/widget_preview_turntable"
+    android:previewLayout="@layout/widget_preview_turntable"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="3"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

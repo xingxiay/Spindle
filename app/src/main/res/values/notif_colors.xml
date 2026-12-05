@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Icon and progress colours for the custom notification views. They mirror how the platform's own
+    notification TextAppearances pick their colours (day/night resource qualifiers resolved with the
+    shade's configuration), so icons always match the text on light and dark shades.
+-->
+<resources>
+    <color name="notif_fg">#FF1F1D22</color>
+</resources>

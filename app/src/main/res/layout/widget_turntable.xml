@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Turntable widget: a record player seen from above. The plinth (packaged wood / metal texture,
+    clipped to its rounded outline) carries the deck - all deck layers share the 118:100 composition of
+    widget_tt_deck.xml and are fitCenter'd into the same box, so they stay aligned at any size - and,
+    along its front, a recessed control strip: start/stop key with its LED, speed selector, the track,
+    and previous / next push buttons. Compact sizes hide the speed selector and the track text.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_tt_shadow"
+    android:paddingStart="3dp"
+    android:paddingTop="1dp"
+    android:paddingEnd="3dp"
+    android:paddingBottom="4dp">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/widget_tt_plinth_shape"
+        android:clipToOutline="true">
+
+        <ImageView
+            android:id="@+id/widget_tt_plinth"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop"
+            android:src="@drawable/widget_plinth_walnut" />
+
+        <ImageView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="fitXY"
+            android:src="@drawable/widget_tt_plinth_light" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:padding="9dp">
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:importantForAccessibility="noHideDescendants">
+
+                <ImageView
+                    style="@style/widget_Layer"
+                    android:src="@drawable/widget_tt_deck" />
+
+                <ImageView
+                    android:id="@+id/widget_record"
+                    style="@style/widget_Layer" />
+
+                <ProgressBar
+                    android:id="@+id/widget_spin_33"
+                    style="@style/widget_SpinLayer"
+                    android:indeterminateDrawable="@drawable/widget_spin_tt"
+                    android:indeterminateDuration="1800" />
+
+                <ProgressBar
+                    android:id="@+id/widget_spin_45"
+                    style="@style/widget_SpinLayer"
+                    android:indeterminateDrawable="@drawable/widget_spin_tt"
+                    android:indeterminateDuration="1333" />
+
+                <ProgressBar
+                    android:id="@+id/widget_spin_78"
+                    style="@style/widget_SpinLayer"
+                    android:indeterminateDrawable="@drawable/widget_spin_tt"
+                    android:indeterminateDuration="769" />
+
+                <ImageView
+                    android:id="@+id/widget_tt_arm"
+                    style="@style/widget_Layer"
+                    android:src="@drawable/widget_tt_arm_rest" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:id="@+id/widget_tt_panel"
+                android:background="@drawable/widget_tt_panel"
+                android:gravity="center_vertical"
+                android:minHeight="52dp"
+                android:orientation="horizontal"
+                android:paddingStart="6dp"
+                android:paddingEnd="2dp">
+
+                <FrameLayout
+                    android:id="@+id/widget_play"
+                    android:layout_width="54dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/widget_tt_key">
+
+                    <ImageView
+                        android:id="@+id/widget_play_icon"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:layout_marginStart="4dp"
+                        android:layout_marginBottom="2dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/widget_ic_play"
+                        android:tint="#FF2C2C31" />
+
+                    <ImageView
+                        android:id="@+id/widget_tt_led"
+                        android:layout_width="11dp"
+                        android:layout_height="11dp"
+                        android:layout_gravity="start|center_vertical"
+                        android:layout_marginStart="5dp"
+                        android:layout_marginBottom="2dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/widget_tt_led_off" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:id="@+id/widget_tt_rpm"
+                    android:layout_width="wrap_content"
+                    android:layout_height="26dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/widget_tt_rpm_bg"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="7dp"
+                    android:paddingEnd="7dp">
+
+                    <TextView
+                        android:id="@+id/widget_rpm_33"
+                        style="@style/widget_Time"
+                        android:text="33"
+                        android:textSize="10.5sp" />
+
+                    <TextView
+                        android:id="@+id/widget_rpm_45"
+                        style="@style/widget_Time"
+                        android:layout_marginStart="7dp"
+                        android:text="45"
+                        android:textSize="10.5sp" />
+
+                    <TextView
+                        android:id="@+id/widget_rpm_78"
+                        style="@style/widget_Time"
+                        android:layout_marginStart="7dp"
+                        android:text="78"
+                        android:textSize="10.5sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/widget_text"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/widget_title"
+                        style="@style/widget_Text.Title"
+                        android:shadowColor="#4D000000"
+                        android:shadowDy="1"
+                        android:shadowRadius="2"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/widget_subtitle"
+                        style="@style/widget_Text.Subtitle"
+                        android:shadowColor="#4D000000"
+                        android:shadowDy="1"
+                        android:shadowRadius="2"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
+
+                <FrameLayout
+                    android:id="@+id/widget_tt_gap"
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1"
+                    android:visibility="gone" />
+
+                <ImageView
+                    android:id="@+id/widget_prev"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/widget_tt_knob"
+                    android:padding="14dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/widget_ic_previous"
+                    android:tint="#FF2C2C31" />
+
+                <ImageView
+                    android:id="@+id/widget_next"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/widget_tt_knob"
+                    android:padding="14dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/widget_ic_next"
+                    android:tint="#FF2C2C31" />
+            </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
+</FrameLayout>

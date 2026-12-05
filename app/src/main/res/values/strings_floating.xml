@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Floating lyrics: the window over other apps -->
+    <string name="float_cd_smaller">Smaller text</string>
+    <string name="float_cd_larger">Larger text</string>
+    <string name="float_cd_lock">Lock in place</string>
+    <string name="float_cd_close">Turn off floating lyrics</string>
+    <string name="float_cd_lines">Lines shown: %1$d</string>
+    <string name="float_locked_toast">Lyrics locked. Unlock them in Quick Settings or Spindle\'s settings.</string>
+
+    <!-- Floating lyrics: Quick Settings tile -->
+    <string name="float_tile_label">Floating lyrics</string>
+    <string name="float_tile_on">On</string>
+    <string name="float_tile_off">Off</string>
+    <string name="float_tile_locked">Locked</string>
+    <string name="float_tile_needs_permission">Needs permission</string>
+
+    <!-- Floating lyrics: settings -->
+    <string name="ui_float_title">Floating lyrics</string>
+    <string name="ui_float_desc">The line being sung, over other apps</string>
+    <string name="ui_float_permission">To float over other apps, Spindle needs the “Display over other apps” permission.</string>
+    <string name="ui_float_permission_open">Allow</string>
+    <string name="ui_float_lock_title">Lock floating lyrics</string>
+    <string name="ui_float_lock_desc">Taps go through to the app underneath. Unlock here or from the Quick Settings tile</string>
+    <string name="ui_float_size_title">Text size</string>
+    <string name="ui_float_size_value">%1$d sp</string>
+    <string name="ui_float_lines_title">Lines</string>
+    <string name="ui_float_lines_desc">How many lines show at once. A translation goes under the line being sung</string>
+    <string name="ui_float_lines_one">1</string>
+    <string name="ui_float_lines_two">2</string>
+    <string name="ui_float_lines_three">3</string>
+    <string name="ui_float_lines_five">5</string>
+    <string name="ui_float_width_title">Width</string>
+    <string name="ui_float_width_desc">From narrow to as wide as the screen allows</string>
+    <string name="ui_float_color_title">Text colour</string>
+    <string name="ui_float_color_album">Album</string>
+    <string name="ui_float_color_white">White</string>
+    <string name="ui_float_color_accent">Accent</string>
+    <string name="ui_float_background_title">Background</string>
+    <string name="ui_float_background_desc">How much frosted glass sits behind the words</string>
+    <string name="ui_float_hint">Tap the lyrics for controls, drag them to move and pinch them to resize. For a quick on/off switch, add the “Floating lyrics” tile to Quick Settings.</string>
+    <string name="ui_float_preview_prev2">Two lines back</string>
+    <string name="ui_float_preview_prev">The line before</string>
+    <string name="ui_float_preview_line">The line being sung</string>
+    <string name="ui_float_preview_next">The next line</string>
+    <string name="ui_float_preview_next2">And the one after</string>
+</resources>

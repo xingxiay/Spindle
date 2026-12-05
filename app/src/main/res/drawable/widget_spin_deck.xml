@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Spinning layer for the turntable deck (VinylArt.deck: disc centre at 42 % / 56 %, radius 40 %).
+    The inset places the face on the disc, the pivot turns it about the disc centre.
+-->
+<rotate xmlns:android="http://schemas.android.com/apk/res/android"
+    android:fromDegrees="0"
+    android:toDegrees="360"
+    android:pivotX="42%"
+    android:pivotY="56%">
+    <inset
+        android:drawable="@drawable/widget_spin_face"
+        android:insetLeft="2%"
+        android:insetTop="16%"
+        android:insetRight="18%"
+        android:insetBottom="4%" />
+</rotate>

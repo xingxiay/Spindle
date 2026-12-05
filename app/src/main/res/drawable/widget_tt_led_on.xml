@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Power / play LED, lit: amber with a glow -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <gradient android:type="radial" android:gradientRadius="50%p" android:startColor="#B3FF9A3D" android:endColor="#00FF9A3D" />
+        </shape>
+    </item>
+    <item android:left="2.5dp" android:top="2.5dp" android:right="2.5dp" android:bottom="2.5dp">
+        <shape android:shape="oval">
+            <gradient android:type="radial" android:gradientRadius="50%p" android:startColor="#FFFFF1D6" android:centerColor="#FFFFB054" android:endColor="#FFE86A12" />
+        </shape>
+    </item>
+</layer-list>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Spinning layer for a centred disc (VinylArt.disc: disc radius = 47 % of the square).
+    Used as android:indeterminateDrawable of an indeterminate ProgressBar: the host process animates
+    the level 0..10000 linearly, which turns this 0..360 degrees, clockwise like a platter.
+-->
+<rotate xmlns:android="http://schemas.android.com/apk/res/android"
+    android:fromDegrees="0"
+    android:toDegrees="360"
+    android:pivotX="50%"
+    android:pivotY="50%">
+    <inset
+        android:drawable="@drawable/widget_spin_face"
+        android:inset="3%" />
+</rotate>

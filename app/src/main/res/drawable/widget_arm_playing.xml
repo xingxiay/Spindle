@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The tonearm swung onto the record. ImageView.setImageLevel(0..10000) = track progress moves the
+    stylus from the lead-in (9 degrees) towards the run-out (26 degrees), like a real arm tracking
+    the groove. Pivot = the bearing of widget_arm_down.xml (89, 13 of 100).
+-->
+<rotate xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/widget_arm_down"
+    android:fromDegrees="9"
+    android:toDegrees="26"
+    android:pivotX="89%"
+    android:pivotY="13%" />

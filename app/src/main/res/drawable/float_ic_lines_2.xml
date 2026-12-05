@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Floating lyrics, 2 lines: the line being sung and the next (brightest, longest) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M5,8.5h14a1,1 0,0 1,0 2H5a1,1 0,0 1,0 -2z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillAlpha="0.6"
+        android:pathData="M8,13.5h8a1,1 0,0 1,0 2H8a1,1 0,0 1,0 -2z" />
+</vector>

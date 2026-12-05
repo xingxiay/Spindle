@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Source app (or buffering), title, artist -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_text"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/widget_eyebrow"
+        style="@style/widget_Text.Eyebrow" />
+
+    <TextView
+        android:id="@+id/widget_title"
+        style="@style/widget_Text.Title" />
+
+    <TextView
+        android:id="@+id/widget_subtitle"
+        style="@style/widget_Text.Subtitle"
+        android:maxLines="2" />
+</LinearLayout>

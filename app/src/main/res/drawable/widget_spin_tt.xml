@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Spinning layer for the turntable widget's record (VinylArt.turntableRecord; widget_tt_deck.xml geometry):
+    the composition is 118 : 100, the record centred at (50, 50) with radius 44. The fractional insets put
+    the face on the record and give this drawable the composition's intrinsic aspect, so the ProgressBar
+    centres it exactly like the ImageViews' fitCenter centres the layers.
+-->
+<rotate xmlns:android="http://schemas.android.com/apk/res/android"
+    android:fromDegrees="0"
+    android:toDegrees="360"
+    android:pivotX="42.37288%"
+    android:pivotY="50.00000%">
+    <inset
+        android:drawable="@drawable/widget_spin_face"
+        android:insetLeft="5.08475%"
+        android:insetTop="6.00000%"
+        android:insetRight="20.33898%"
+        android:insetBottom="6.00000%" />
+</rotate>

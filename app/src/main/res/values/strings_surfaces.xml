@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pinned "now playing" notification -->
+    <string name="notif_channel_name">Now playing</string>
+    <string name="notif_channel_description">Keeps the spinning record pinned in the notification shade.</string>
+    <string name="notif_idle_title">Nothing playing</string>
+    <string name="notif_idle_text">Tap ▶ to resume</string>
+    <string name="notif_access_title">Spindle can’t see your music yet</string>
+    <string name="notif_access_text">Tap to grant notification access</string>
+    <string name="notif_buffering">Buffering…</string>
+
+    <!-- Playback buttons (notification and widget) -->
+    <string name="widget_action_play">Play</string>
+    <string name="widget_action_pause">Pause</string>
+    <string name="widget_action_next">Next track</string>
+    <string name="widget_action_previous">Previous track</string>
+
+    <!-- Home screen widget -->
+    <string name="widget_description">The album sleeve with the record sliding out of it, spinning while your music plays.</string>
+    <string name="widget_idle_title">Nothing playing</string>
+    <string name="widget_idle_text">Tap ▶ to resume your last player</string>
+    <string name="widget_access_title">Notification access needed</string>
+    <string name="widget_access_text">Tap to set up Spindle</string>
+    <string name="widget_buffering">Buffering…</string>
+
+    <!-- Widget gallery: one entry per kind -->
+    <string name="widget_sleeve_label">Spindle · Sleeve</string>
+    <string name="widget_turntable_label">Spindle · Turntable</string>
+    <string name="widget_turntable_description">A record player on your home screen: the record spins on the platter and the tonearm drops onto it while the music plays.</string>
+    <string name="widget_record_label">Spindle · Record</string>
+    <string name="widget_record_description">Just the spinning record. Tap it to play or pause.</string>
+    <string name="widget_bar_label">Spindle · Bar</string>
+    <string name="widget_bar_description">A slim strip with a spinning record, the song and playback controls.</string>
+</resources>

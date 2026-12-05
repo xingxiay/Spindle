@@ -1,0 +1,179 @@
+package com.spindle.vinyl.lyrics
+
+import android.util.Log
+import com.spindle.vinyl.core.LyricLine
+import com.spindle.vinyl.core.Track
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.security.MessageDigest
+
+/** A remembered lookup result. */
+internal sealed interface CacheEntry {
+    val savedAt: Long
+
+    /** [id]: the record at its source ([ProviderHit.id]); "" in entries saved before it was kept */
+    data class Found(val lyrics: ParsedLyrics, val source: String, val id: String, override val savedAt: Long) : CacheEntry
+
+    /**
+     *  Nothing matched. [neteaseTried] so turning NetEase on later asks it instead of trusting this.
+     *  [partial]: a source could not be asked (server error, timeout), so this is kept only briefly.
+     */
+    data class NotFound(val neteaseTried: Boolean, val partial: Boolean, override val savedAt: Long) : CacheEntry
+}
+
+/**
+ *  Two levels: an in-memory LRU of [MEMORY_ENTRIES] tracks, and one JSON file per track in
+ *  cacheDir/lyrics (name = SHA-1 of the song's identity). Found lyrics live [FOUND_TTL_MS],
+ *  "not found" [NOT_FOUND_TTL_MS], or [PARTIAL_NOT_FOUND_TTL_MS] when a source could not be asked. The folder is kept under [MAX_DISK_BYTES], least recently used
+ *  files first. The system may also clear it (it is cache).
+ */
+internal class LyricsCache(private val dir: File) {
+    private val memory = object : LinkedHashMap<String, CacheEntry>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CacheEntry>?) = size > MEMORY_ENTRIES
+    }
+
+    /** The same song from another app, or after a restart, hits the same entry; the player package isn't part of it. */
+    fun keyOf(track: Track): String {
+        val id = listOf(
+            TextMatch.compact(track.title),
+            TextMatch.compact(track.artist),
+            TextMatch.compact(track.album),
+            if (track.durationMs > 0) ((track.durationMs + 500) / 1000).toString() else "",
+        ).joinToString("\u0001")
+        val digest = MessageDigest.getInstance("SHA-1").digest(id.toByteArray(Charsets.UTF_8))
+        return digest.joinToString("") { "%02x".format(it) }
+    }
+
+    /** Memory only: cheap enough for the main thread. */
+    fun peek(key: String): CacheEntry? = synchronized(memory) { memory[key] }?.takeIf { !expired(it) }
+
+    suspend fun get(key: String): CacheEntry? {
+        peek(key)?.let { return it }
+        val entry = withContext(Dispatchers.IO) { readDisk(key) } ?: return null
+        synchronized(memory) { memory[key] = entry }
+        return entry
+    }
+
+    suspend fun put(key: String, entry: CacheEntry) {
+        synchronized(memory) { memory[key] = entry }
+        withContext(Dispatchers.IO) { writeDisk(key, entry) }
+    }
+
+    private fun expired(e: CacheEntry): Boolean {
+        val age = System.currentTimeMillis() - e.savedAt
+        val ttl = when (e) {
+            is CacheEntry.Found -> FOUND_TTL_MS
+            is CacheEntry.NotFound -> if (e.partial) PARTIAL_NOT_FOUND_TTL_MS else NOT_FOUND_TTL_MS
+        }
+        return age !in 0..ttl
+    }
+
+    private fun readDisk(key: String): CacheEntry? {
+        val f = File(dir, "$key.json")
+        if (!f.isFile) return null
+        val entry = try {
+            decode(JSONObject(f.readText()))
+        } catch (e: Exception) {
+            Log.w(TAG, "Dropping unreadable lyrics cache file", e)
+            null
+        }
+        if (entry == null || expired(entry)) {
+            f.delete()
+            return null
+        }
+        f.setLastModified(System.currentTimeMillis()) //recently used: trimmed last
+        return entry
+    }
+
+    private fun writeDisk(key: String, entry: CacheEntry) {
+        try {
+            if (!dir.isDirectory && !dir.mkdirs()) return
+            val tmp = File(dir, "$key.tmp")
+            tmp.writeText(encode(entry).toString())
+            val target = File(dir, "$key.json")
+            if (!tmp.renameTo(target)) {
+                target.delete()
+                tmp.renameTo(target)
+            }
+            trim()
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not write lyrics cache", e)
+        }
+    }
+
+    private fun trim() {
+        val files = dir.listFiles() ?: return
+        var total = files.sumOf { it.length() }
+        if (total <= MAX_DISK_BYTES) return
+        for (f in files.sortedBy { it.lastModified() }) {
+            if (total <= MAX_DISK_BYTES * 4 / 5) break
+            val len = f.length()
+            if (f.delete()) total -= len
+        }
+    }
+
+    private fun encode(e: CacheEntry): JSONObject = JSONObject().apply {
+        put("v", VERSION)
+        put("savedAt", e.savedAt)
+        when (e) {
+            is CacheEntry.NotFound -> {
+                put("status", "notfound")
+                put("neteaseTried", e.neteaseTried)
+                put("partial", e.partial)
+            }
+            is CacheEntry.Found -> {
+                put("status", "found")
+                put("source", e.source)
+                put("id", e.id)
+                put("synced", e.lyrics.synced)
+                put("instrumental", e.lyrics.instrumental)
+                put("lines", JSONArray().apply {
+                    for (l in e.lyrics.lines) {
+                        put(JSONArray().apply {
+                            put(l.timeMs)
+                            put(l.text)
+                            if (l.translation != null) put(l.translation)
+                        })
+                    }
+                })
+            }
+        }
+    }
+
+    private fun decode(o: JSONObject): CacheEntry? {
+        if (o.optInt("v") != VERSION) return null
+        val savedAt = o.optLong("savedAt", 0)
+        return when (o.optString("status")) {
+            "notfound" -> CacheEntry.NotFound(o.optBoolean("neteaseTried"), o.optBoolean("partial"), savedAt)
+            "found" -> {
+                val arr = o.getJSONArray("lines")
+                val lines = ArrayList<LyricLine>(arr.length())
+                for (i in 0 until arr.length()) {
+                    val l = arr.getJSONArray(i)
+                    lines += LyricLine(l.getLong(0), l.getString(1), if (l.length() > 2) l.getString(2) else null)
+                }
+                CacheEntry.Found(
+                    ParsedLyrics(o.optBoolean("synced"), lines, o.optBoolean("instrumental")),
+                    o.optString("source"),
+                    o.optString("id"),
+                    savedAt,
+                )
+            }
+            else -> null
+        }
+    }
+
+    companion object {
+        private const val TAG = "SpindleLyrics"
+        /** 2: LRCLIB answers are now swapped for NetEase ones with translations; drop older entries */
+        private const val VERSION = 2
+        const val MEMORY_ENTRIES = 50
+        const val FOUND_TTL_MS = 60L * 24 * 60 * 60 * 1000
+        const val NOT_FOUND_TTL_MS = 3L * 24 * 60 * 60 * 1000
+        const val PARTIAL_NOT_FOUND_TTL_MS = 8L * 60 * 60 * 1000
+        const val MAX_DISK_BYTES = 5L * 1024 * 1024
+    }
+}

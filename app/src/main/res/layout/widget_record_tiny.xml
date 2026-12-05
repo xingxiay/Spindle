@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Record widget at 1x1 (smaller hint), see widget_record.xml. Record widget: just the disc (transparent around it) with its spinning layer, and a small
+     play-state hint on the label. The whole widget is the play/pause button. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="2dp">
+
+    <ImageView
+        android:id="@+id/widget_disc"
+        style="@style/widget_Layer" />
+
+    <ProgressBar
+        android:id="@+id/widget_spin_33"
+        style="@style/widget_SpinLayer"
+        android:indeterminateDrawable="@drawable/widget_spin_disc"
+        android:indeterminateDuration="1800" />
+
+    <ProgressBar
+        android:id="@+id/widget_spin_45"
+        style="@style/widget_SpinLayer"
+        android:indeterminateDrawable="@drawable/widget_spin_disc"
+        android:indeterminateDuration="1333" />
+
+    <ProgressBar
+        android:id="@+id/widget_spin_78"
+        style="@style/widget_SpinLayer"
+        android:indeterminateDrawable="@drawable/widget_spin_disc"
+        android:indeterminateDuration="769" />
+
+    <FrameLayout
+        android:id="@+id/widget_badge"
+        android:layout_width="22dp"
+        android:layout_height="22dp"
+        android:layout_gravity="center"
+        android:importantForAccessibility="no">
+
+        <ImageView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:src="@drawable/widget_badge_bg" />
+
+        <ImageView
+            android:id="@+id/widget_badge_icon"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:padding="6dp"
+            android:src="@drawable/widget_ic_play" />
+    </FrameLayout>
+</FrameLayout>

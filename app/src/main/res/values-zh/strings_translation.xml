@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 歌词翻译语言 -->
+    <string name="ui_tr_title">歌词翻译</string>
+    <string name="ui_tr_off">关闭</string>
+    <string name="ui_tr_system">跟随系统</string>
+    <string name="ui_tr_system_current">跟随系统（%1$s）</string>
+    <string name="ui_tr_sheet_title">将歌词翻译为</string>
+    <string name="ui_tr_hint">简体中文优先使用网易云音乐自带的翻译；其他情况由 Google 机器翻译，只会发送歌词文字。已经是所选语言的歌曲不会翻译。</string>
+    <string name="ui_lyrics_machine_translated">Google 机器翻译</string>
+</resources>

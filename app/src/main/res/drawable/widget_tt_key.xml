@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Start/stop key: a brushed-aluminium rounded block with a lit top edge and a short shadow -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#33000000">
+    <item>
+        <layer-list>
+            <item android:top="2dp">
+                <shape><corners android:radius="10dp" /><solid android:color="#59000000" /></shape>
+            </item>
+            <item android:bottom="2dp">
+                <shape>
+                    <corners android:radius="10dp" />
+                    <gradient android:angle="270" android:startColor="#FFF4F4F6" android:centerColor="#FFCFD0D5" android:endColor="#FFA3A4AB" />
+                    <stroke android:width="0.8dp" android:color="#FF7D7E85" />
+                </shape>
+            </item>
+            <item android:bottom="2dp" android:left="1dp" android:right="1dp" android:top="1dp">
+                <shape>
+                    <corners android:radius="9dp" />
+                    <stroke android:width="0.8dp" android:color="#99FFFFFF" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+</ripple>

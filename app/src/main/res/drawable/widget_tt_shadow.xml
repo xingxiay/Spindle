@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Soft drop shadow under the turntable's plinth (the plinth sits 3dp inside it), light from above -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:top="2dp">
+        <shape><corners android:radius="24dp" /><solid android:color="#0D000000" /></shape>
+    </item>
+    <item android:left="0.5dp" android:right="0.5dp" android:top="2.5dp" android:bottom="0.5dp">
+        <shape><corners android:radius="23dp" /><solid android:color="#12000000" /></shape>
+    </item>
+    <item android:left="1dp" android:right="1dp" android:top="3dp" android:bottom="1dp">
+        <shape><corners android:radius="22.5dp" /><solid android:color="#1C000000" /></shape>
+    </item>
+    <item android:left="2dp" android:right="2dp" android:top="3.5dp" android:bottom="1.5dp">
+        <shape><corners android:radius="21.5dp" /><solid android:color="#30000000" /></shape>
+    </item>
+</layer-list>

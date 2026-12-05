@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Notification text: platform notification TextAppearances (readable on any shade), tuned sizes -->
+    <style name="notif_Title" parent="TextAppearance.Compat.Notification.Title">
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="notif_TitleLarge" parent="TextAppearance.Compat.Notification.Title">
+        <item name="android:textSize">16sp</item>
+    </style>
+
+    <style name="notif_Body" parent="TextAppearance.Compat.Notification.Line2">
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <style name="notif_Caption" parent="TextAppearance.Compat.Notification.Info">
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <style name="notif_Time" parent="TextAppearance.Compat.Notification.Time">
+        <item name="android:textSize">11sp</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+    </style>
+</resources>

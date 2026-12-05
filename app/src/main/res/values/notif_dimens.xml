@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Expanded pinned card before Android 12: the decorated header takes more of the ~256dp, so
+         the deck and controls are compact. values-v31 has the full sizes. -->
+    <dimen name="notif_deck_size">88dp</dimen>
+    <dimen name="notif_progress_margin_top">8dp</dimen>
+    <dimen name="notif_side_button_size">48dp</dimen>
+    <dimen name="notif_side_button_padding">13dp</dimen>
+    <dimen name="notif_play_size">52dp</dimen>
+    <dimen name="notif_play_disc_size">46dp</dimen>
+    <dimen name="notif_play_icon_size">24dp</dimen>
+</resources>

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Album sleeve with the record sliding half out of it (wide and large widget). Bottom to top:
+    the record bitmap, the spinning layer, then the sleeve bitmap, which hides the half of the
+    spinning layer that is "inside" the sleeve. All three are 1.4 : 1 and centred, so they align.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:importantForAccessibility="noHideDescendants">
+
+    <ImageView
+        android:id="@+id/widget_record"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter" />
+
+    <ProgressBar
+        android:id="@+id/widget_spin_33"
+        style="@style/widget_SpinLayer"
+        android:indeterminateDrawable="@drawable/widget_spin_sleeve"
+        android:indeterminateDuration="1800" />
+
+    <ProgressBar
+        android:id="@+id/widget_spin_45"
+        style="@style/widget_SpinLayer"
+        android:indeterminateDrawable="@drawable/widget_spin_sleeve"
+        android:indeterminateDuration="1333" />
+
+    <ProgressBar
+        android:id="@+id/widget_spin_78"
+        style="@style/widget_SpinLayer"
+        android:indeterminateDrawable="@drawable/widget_spin_sleeve"
+        android:indeterminateDuration="769" />
+
+    <ImageView
+        android:id="@+id/widget_sleeve"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter" />
+</FrameLayout>
