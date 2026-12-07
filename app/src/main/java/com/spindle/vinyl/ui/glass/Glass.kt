@@ -1,17 +1,24 @@
 package com.spindle.vinyl.ui.glass
 
+import android.os.Build
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -20,6 +27,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.spindle.vinyl.core.Effects
@@ -56,6 +65,46 @@ val LocalHaze = staticCompositionLocalOf<HazeState> { error("No HazeState provid
  *  lower levels tint the glass instead.
  */
 val LocalEffects = staticCompositionLocalOf { Effects.Quality }
+
+/**
+ *  Below Android 13 every live blur is re-recorded on the main thread with each frame the record
+ *  turns, whether or not the record is behind it: ten glass surfaces took the frame rate of a
+ *  120 Hz tablet from 120 to 100. Glass with only the backdrop behind it is drawn clear there
+ *  instead (see [frosted]), and Settings is drawn as in [Effects.Smooth].
+ */
+val slowLiveBlur: Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+
+/** The player holds still (record and backdrop) while the settled Settings page hides it */
+fun holdsStillUnderSettings(effects: Effects): Boolean = effects != Effects.Quality || slowLiveBlur
+
+/** The level Settings is drawn with: its list of cards re-blurs with every frame of a scroll */
+fun settingsEffects(effects: Effects): Effects = if (slowLiveBlur) Effects.Smooth else effects
+
+/** Where the turntable is on screen, in root coordinates; empty until it is placed */
+class DeckArea {
+    var bounds by mutableStateOf(Rect.Zero)
+}
+
+val LocalDeckArea = staticCompositionLocalOf { DeckArea() }
+
+/** Marks the turntable, so glass can tell whether it lies over it */
+fun Modifier.deckArea(area: DeckArea): Modifier = onGloballyPositioned { area.bounds = it.boundsInRoot() }
+
+/**
+ *  A modifier that watches where a glass surface is, and whether the turntable is behind it.
+ *  False until the surface is placed. Follows layout, not layer transforms: a surface that only
+ *  slides or scales over the turntable in an animation keeps its answer until it is placed again.
+ */
+@Composable
+private fun rememberOverDeck(): Pair<Modifier, State<Boolean>> {
+    val deck = LocalDeckArea.current
+    val bounds = remember { mutableStateOf(Rect.Zero) }
+    val over = remember(deck) { derivedStateOf { bounds.value.overlaps(deck.bounds) } }
+    return Modifier.onGloballyPositioned { bounds.value = it.boundsInRoot() } to over
+}
+
+/** Glass that may only show the backdrop and the turntable: without the turntable behind it, the backdrop alone */
+private fun Behind.atMostDeck() = this == Behind.Backdrop || this == Behind.BackdropAndDeck
 
 /** Which sources a glass surface may blur. [All] includes the settings list, for sheets over Settings. */
 enum class Behind { Backdrop, BackdropAndDeck, Everything, All }
@@ -109,10 +158,17 @@ fun Modifier.frosted(
     val m = if (effects == Effects.Smooth) {
         this.clip(shape).tinted(ambient, thickness)
     } else {
-        val input = HazeInput.Sources(LocalHaze.current, behind.selection())
-        //Balanced: a quarter-resolution input, which a 24 dp blur hides
-        val performance = if (effects == Effects.Balanced) HazePerformanceMode.Performance else HazePerformanceMode.Default
-        this.clip(shape).hazeBlur(input = input, style = style, performanceMode = performance)
+        //Where live blur is slow, glass off the turntable shows the backdrop through its tint
+        //unblurred: the backdrops are soft light already, so it looks the same and costs nothing
+        val (watch, overDeck) = if (slowLiveBlur && behind.atMostDeck()) rememberOverDeck() else null to null
+        if (overDeck?.value == false) {
+            this.then(watch!!).clip(shape).clear(ambient, thickness)
+        } else {
+            val input = HazeInput.Sources(LocalHaze.current, behind.selection())
+            //Balanced: a quarter-resolution input, which a 24 dp blur hides
+            val performance = if (effects == Effects.Balanced) HazePerformanceMode.Performance else HazePerformanceMode.Default
+            this.then(watch ?: Modifier).clip(shape).hazeBlur(input = input, style = style, performanceMode = performance)
+        }
     }
     return if (edge) m.glassBorder(shape, ambient) else m
 }
@@ -169,7 +225,20 @@ fun Modifier.liquidGlass(
             fallbackColor(ambient.glass.copy(alpha = 0.88f))
         }
     }
+    //Where live blur is slow Haze can't refract either: it blurs and fills. Off the turntable the
+    //fill alone looks the same (see frosted)
+    val (watch, overDeck) = if (slowLiveBlur && behind.atMostDeck()) rememberOverDeck() else null to null
+    if (overDeck?.value == false) {
+        val shape = RoundedCornerShape(radius)
+        val m = this
+            .then(watch!!)
+            .clip(shape)
+            .drawBehind { drawRect(body?.invoke() ?: ambient.glass.copy(alpha = if (ambient.dark) 0.28f else 0.36f)) }
+            .rim(shape, ambient)
+        return if (ambient.skin == Skin.Neon) m.glassBorder(shape, ambient) else m
+    }
     return this
+        .then(watch ?: Modifier)
         .clip(RoundedCornerShape(radius))
         .hazeGlass(
             input = HazeInput.Sources(LocalHaze.current, behind.selection()),
@@ -193,6 +262,28 @@ private fun Modifier.tinted(ambient: Ambient, thickness: Thickness): Modifier = 
         Thickness.Thick -> 0.9f to 0.94f
     }
     drawRect(surface.copy(alpha = if (surface.luminance() >= 0.5f) light else dark))
+}
+
+/** Frosted glass without the blur, for where what is behind is soft already: the material's own tint */
+private fun Modifier.clear(ambient: Ambient, thickness: Thickness): Modifier = drawBehind {
+    val surface = ambient.glass
+    val (light, dark) = when (thickness) {
+        Thickness.UltraThin -> 0.35f to 0.55f
+        Thickness.Thin -> 0.6f to 0.65f
+        Thickness.Regular -> 0.73f to 0.8f
+        Thickness.Thick -> 0.83f to 0.9f
+    }
+    drawRect(surface.copy(alpha = if (surface.luminance() >= 0.5f) light else dark))
+}
+
+/** The faint dark rim Haze gives liquid glass where it can't refract. Draw it inside the surface's clip. */
+private fun Modifier.rim(shape: Shape, ambient: Ambient): Modifier = drawWithCache {
+    val path = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
+    val stroke = Stroke(2.dp.toPx())
+    onDrawWithContent {
+        drawContent()
+        drawPath(path, Color.Black, alpha = if (ambient.dark) 0.14f else 0.07f, style = stroke)
+    }
 }
 
 /** Progressive blur for a top bar: full strength at the very top, fading out at its lower edge. */

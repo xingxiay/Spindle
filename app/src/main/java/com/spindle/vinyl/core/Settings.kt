@@ -1,6 +1,9 @@
 package com.spindle.vinyl.core
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
@@ -44,7 +47,9 @@ enum class StageLines { Auto, One, Three, Five, All }
  *  How much the effects may cost. [Quality]: live blur on every glass surface. [Balanced]: live
  *  blur at a lower resolution on the big panels only, tinted small buttons, a slower drift.
  *  [Smooth]: tinted glass everywhere and the slowest drift. [Auto] picks [Smooth] below
- *  Android 13, where live blur takes a far slower path, and [Quality] otherwise.
+ *  Android 13, where live blur takes a far slower path, and [Quality] otherwise. Below Android 13
+ *  [Quality] and [Balanced] only blur glass that has the turntable behind it (see slowLiveBlur in
+ *  Glass.kt): the rest shows the soft backdrop through its tint, which looks the same.
  */
 enum class Effects { Auto, Quality, Balanced, Smooth }
 
@@ -123,6 +128,15 @@ data class Settings(
 ) {
     /** Translations are shown under the lyrics (in whichever language) */
     val lyricsTranslation: Boolean get() = translationLanguage != TranslationLanguages.OFF
+}
+
+/**
+ *  Measuring only: changes the settings the screen is drawn with while the process lives, without
+ *  touching what the user saved. Nothing in a release build sets it (see the perf build type's
+ *  DemoMode). Snapshot state, so the screen follows a change.
+ */
+object SettingsOverride {
+    var transform: ((Settings) -> Settings)? by mutableStateOf(null)
 }
 
 /** A corrupt settings file is replaced by the defaults rather than failing every read. */

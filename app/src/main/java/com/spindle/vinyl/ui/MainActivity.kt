@@ -38,6 +38,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spindle.vinyl.core.Settings
+import com.spindle.vinyl.core.SettingsOverride
 import com.spindle.vinyl.core.Effects
 import com.spindle.vinyl.core.resolved
 import com.spindle.vinyl.core.ThemeMode
@@ -48,6 +49,7 @@ import com.spindle.vinyl.ui.burnin.burnInTouches
 import com.spindle.vinyl.ui.burnin.keepsScreenOn
 import com.spindle.vinyl.ui.glass.BACKDROP_KEY
 import com.spindle.vinyl.ui.glass.LocalHaze
+import com.spindle.vinyl.ui.glass.holdsStillUnderSettings
 import com.spindle.vinyl.ui.glass.LocalEffects
 import com.spindle.vinyl.ui.onboarding.OnboardingScreen
 import com.spindle.vinyl.ui.player.SkinBackdrop
@@ -138,7 +140,7 @@ fun SpindleApp(vm: SpindleViewModel, requestNotifications: () -> Unit) {
     val access by vm.accessGranted.collectAsStateWithLifecycle()
     val notificationsAllowed by vm.notificationsAllowed.collectAsStateWithLifecycle()
     val apps by vm.musicApps.collectAsStateWithLifecycle()
-    val settings = loaded ?: Settings()
+    val settings = (loaded ?: Settings()).let { SettingsOverride.transform?.invoke(it) ?: it }
     val albumDark = when (settings.themeMode) {
         ThemeMode.System -> isSystemInDarkTheme()
         ThemeMode.Dark -> true
@@ -179,7 +181,7 @@ fun SpindleApp(vm: SpindleViewModel, requestNotifications: () -> Unit) {
                     artKey = np?.artKey,
                     strength = settings.ambientStrength,
                     //Below Quality the backdrop holds still while Settings covers it
-                    drifting = np?.playback?.isPlaying == true && !(vm.playerCovered && settings.effects.resolved() != Effects.Quality),
+                    drifting = np?.playback?.isPlaying == true && !(vm.playerCovered && holdsStillUnderSettings(settings.effects.resolved())),
                     modifier = Modifier
                         .fillMaxSize()
                         .hazeSource(haze, zIndex = 0f, key = BACKDROP_KEY),

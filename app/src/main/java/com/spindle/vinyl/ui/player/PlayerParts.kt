@@ -49,6 +49,8 @@ import com.spindle.vinyl.ui.burnin.LocalBurnIn
 import com.spindle.vinyl.ui.burnin.burnInChrome
 import com.spindle.vinyl.ui.glass.CONTENT_KEY
 import com.spindle.vinyl.ui.glass.DECK_KEY
+import com.spindle.vinyl.ui.glass.LocalDeckArea
+import com.spindle.vinyl.ui.glass.deckArea
 import com.spindle.vinyl.ui.glass.LocalHaze
 import com.spindle.vinyl.ui.theme.LocalAmbient
 import com.spindle.vinyl.ui.turntable.TurntableDeck
@@ -70,7 +72,7 @@ internal fun Deck(ui: PlayerUi, modifier: Modifier, collapse: () -> Float = { 0f
         onSeek = { ui.commands.seekTo(it) },
         scrub = ui.scrub,
         modifier = modifier,
-        deckLayer = Modifier.hazeSource(haze, zIndex = 1f, key = DECK_KEY),
+        deckLayer = Modifier.hazeSource(haze, zIndex = 1f, key = DECK_KEY).deckArea(LocalDeckArea.current),
         collapse = collapse,
     )
 }

@@ -13,8 +13,8 @@ android {
         applicationId = "com.spindle.vinyl"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
     }
 
     buildTypes {
@@ -25,6 +25,12 @@ android {
             //Signed with the debug key so the release build installs for testing;
             //use your own keystore before publishing
             signingConfig = signingConfigs.getByName("debug")
+        }
+        //The release build plus a launch extra that forces an effects level (src/perf DemoMode),
+        //for measuring frame rates on a device without touching its settings. Never published.
+        create("perf") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
         }
     }
 

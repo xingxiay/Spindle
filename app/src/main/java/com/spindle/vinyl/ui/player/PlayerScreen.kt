@@ -3,6 +3,7 @@ package com.spindle.vinyl.ui.player
 import androidx.compose.runtime.snapshotFlow
 import com.spindle.vinyl.core.Effects
 import com.spindle.vinyl.ui.glass.LocalEffects
+import com.spindle.vinyl.ui.glass.holdsStillUnderSettings
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
@@ -83,7 +84,7 @@ fun PlayerScreen(
     var lyricsOpen by rememberSaveable { mutableStateOf(false) }
     val rawLyrics by LyricsHub.state.collectAsStateWithLifecycle()
     val lyrics = effectiveLyrics(rawLyrics, state.nowPlaying, settings.lyricsEnabled)
-    DeckDriver(vm.spin, vm.deckMotion, state.nowPlaying, settings, frozen = vm.playerCovered && LocalEffects.current != Effects.Quality)
+    DeckDriver(vm.spin, vm.deckMotion, state.nowPlaying, settings, frozen = vm.playerCovered && holdsStillUnderSettings(LocalEffects.current))
     val ui = remember(vm, state, settings, apps, haptics, scrub, direction, lyrics, lyricsOpen) {
         PlayerUi(vm, state, settings, apps, haptics, scrub, direction, vm.deckMotion, { sheet = it }, lyrics, lyricsOpen) { lyricsOpen = it }
     }
