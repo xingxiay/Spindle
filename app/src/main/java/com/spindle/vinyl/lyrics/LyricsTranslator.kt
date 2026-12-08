@@ -27,7 +27,7 @@ internal class LyricsTranslator(
     /** What to show: [lines] with their translations; [machine] when any of those is a machine translation */
     data class Shown(val lines: List<LyricLine>, val machine: Boolean)
 
-    /** [target]: a language tag ([TranslationLanguages.resolve]), null for no translations. */
+    /** [target]: a language tag ("zh-Hans", "zh-Hant": Settings.translationTarget), null for no translations. */
     suspend fun fill(lines: List<LyricLine>, target: String?, show: (Shown) -> Unit) {
         when (val plan = TranslationRules.plan(lines, target)) {
             TranslationPlan.None -> show(Shown(TranslationRules.stripped(lines), false))

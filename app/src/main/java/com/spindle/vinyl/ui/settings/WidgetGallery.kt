@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.drawable.Drawable
 import android.os.Build
+import android.os.SystemClock
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -89,13 +90,23 @@ import com.spindle.vinyl.ui.util.Haptics
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.max
 import kotlin.math.min
 
 /** How long a launcher gets to show its add-widget prompt before we assume it silently ignored us */
 private const val PROMPT_TIMEOUT_MS = 2_500L
+
+/**
+ *  Back from the launcher sooner than this, with no widget: it closed its own prompt at once, which
+ *  is a refusal (ColorOS lets only system and whitelisted apps pin widgets), not the user cancelling.
+ */
+private const val INSTANT_REFUSAL_MS = 1_500L
+
+/** Launchers seen refusing a pin request: asked no more, the steps are shown straight away */
+private const val PREFS = "spindle_widgets"
+private const val KEY_REFUSING_LAUNCHERS = "refusing_launchers"
 
 /** Our widgets, best first; any we don't know go last */
 private val PREFERRED = listOf("VinylWidgetReceiver", "TurntableWidgetReceiver", "RecordWidgetReceiver", "BarWidgetReceiver")
@@ -118,14 +129,15 @@ private sealed interface PinFlow {
     /** Pinning isn't possible or didn't happen: walk the user through it */
     data class Manual(val option: WidgetOption?, val reason: Reason) : PinFlow
 
-    enum class Reason { Unsupported, NoResponse, Returned }
+    enum class Reason { Unsupported, Refused, NoResponse, Returned }
 }
 
 /**
  *  Every widget we provide, with its preview, to add to the home screen. Asking the launcher to
- *  pin one is tried first; when the launcher can't, says nothing (ColorOS just ignores the
- *  request) or the user comes back without it, the sheet shows how to add it by hand instead,
- *  so a tap always leads somewhere.
+ *  pin one is tried first; when the launcher can't, refuses (ColorOS opens its prompt and closes it
+ *  at once for any app not on its whitelist), says nothing, or the user comes back without it, the
+ *  sheet shows how to add it by hand instead, so a tap always leads somewhere. A launcher known to
+ *  refuse isn't asked at all.
  */
 @Composable
 fun WidgetGallerySheet(visible: Boolean, haptics: Haptics, onDismiss: () -> Unit) {
@@ -170,17 +182,25 @@ private fun ColumnScope.WidgetGallery(haptics: Haptics, onDone: () -> Unit) {
         when (val f = flow) {
             is PinFlow.Waiting -> {
                 //A prompt takes the screen (we stop being resumed); a launcher that ignores the request doesn't
-                var leftUs = false
-                val watch = launch { lifecycle.currentStateFlow.collect { if (!it.isAtLeast(Lifecycle.State.RESUMED)) leftUs = true } }
-                delay(PROMPT_TIMEOUT_MS)
-                watch.cancel()
+                val asked = SystemClock.elapsedRealtime()
+                val leftUs = withTimeoutOrNull(PROMPT_TIMEOUT_MS) {
+                    lifecycle.currentStateFlow.first { !it.isAtLeast(Lifecycle.State.RESUMED) }
+                } != null
                 if (!leftUs) {
                     flow = PinFlow.Manual(f.option, PinFlow.Reason.NoResponse)
                 } else {
-                    //Back from the prompt without a widget (cancelled, or the callback never came)
                     lifecycle.currentStateFlow.first { it.isAtLeast(Lifecycle.State.RESUMED) }
-                    delay(900)
-                    flow = PinFlow.Manual(f.option, PinFlow.Reason.Returned)
+                    val away = SystemClock.elapsedRealtime() - asked
+                    //Give the launcher's "placed" callback a moment; a placed widget cancels this
+                    delay(400)
+                    flow = if (away < INSTANT_REFUSAL_MS) {
+                        //Its prompt closed itself: this launcher refuses us, so don't ask it again
+                        rememberRefusal(context)
+                        PinFlow.Manual(f.option, PinFlow.Reason.Refused)
+                    } else {
+                        //Back from the prompt without a widget (cancelled, or the callback never came)
+                        PinFlow.Manual(f.option, PinFlow.Reason.Returned)
+                    }
                 }
             }
             is PinFlow.Added -> {
@@ -195,7 +215,12 @@ private fun ColumnScope.WidgetGallery(haptics: Haptics, onDone: () -> Unit) {
 
     fun add(option: WidgetOption) {
         haptics.click()
-        flow = if (requestPin(context, option.provider)) PinFlow.Waiting(option) else PinFlow.Manual(option, PinFlow.Reason.Unsupported)
+        flow = when {
+            //Known to refuse: no flash of its prompt and no wait, the steps at once
+            refuses(context) -> PinFlow.Manual(option, PinFlow.Reason.Refused)
+            requestPin(context, option.provider) -> PinFlow.Waiting(option)
+            else -> PinFlow.Manual(option, PinFlow.Reason.Unsupported)
+        }
     }
 
     Text(
@@ -227,7 +252,7 @@ private fun ColumnScope.WidgetGallery(haptics: Haptics, onDone: () -> Unit) {
                 ManualSteps(
                     m,
                     onHome = { haptics.click(); goHome(context) },
-                    onRetry = m.option?.takeIf { m.reason != PinFlow.Reason.Unsupported }?.let { o -> { add(o) } },
+                    onRetry = m.option?.takeIf { m.reason != PinFlow.Reason.Unsupported && m.reason != PinFlow.Reason.Refused }?.let { o -> { add(o) } },
                     onClose = { haptics.click(); flow = PinFlow.Idle },
                 )
             }
@@ -367,6 +392,7 @@ private fun ManualSteps(flow: PinFlow.Manual, onHome: () -> Unit, onRetry: (() -
             stringResource(
                 when (flow.reason) {
                     PinFlow.Reason.Unsupported -> R.string.ui_widget_manual_unsupported
+                    PinFlow.Reason.Refused -> if (isColorOs()) R.string.ui_widget_manual_refused_coloros else R.string.ui_widget_manual_refused
                     PinFlow.Reason.NoResponse -> R.string.ui_widget_manual_no_response
                     PinFlow.Reason.Returned -> R.string.ui_widget_manual_returned
                 }
@@ -445,6 +471,32 @@ private fun isColorOs(): Boolean {
 }
 
 private fun pinnedAction(context: Context) = "${context.packageName}.ui.WIDGET_PINNED"
+
+/** The home screen app now in use, or null */
+private fun homeLauncher(context: Context): String? = try {
+    context.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
+        ?.activityInfo?.packageName
+} catch (_: Exception) {
+    null
+}
+
+/**
+ *  Whether asking the launcher to pin is known to fail: ColorOS's launcher (OPPO, OnePlus, realme)
+ *  opens its prompt and closes it at once for apps outside its whitelist, which no setting changes;
+ *  other launchers are remembered once seen doing the same.
+ */
+private fun refuses(context: Context): Boolean {
+    if (isColorOs()) return true
+    val launcher = homeLauncher(context) ?: return false
+    return launcher in context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet(KEY_REFUSING_LAUNCHERS, emptySet()).orEmpty()
+}
+
+private fun rememberRefusal(context: Context) {
+    val launcher = homeLauncher(context) ?: return
+    val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    val known = prefs.getStringSet(KEY_REFUSING_LAUNCHERS, emptySet()).orEmpty()
+    prefs.edit().putStringSet(KEY_REFUSING_LAUNCHERS, known + launcher).apply()
+}
 
 /** Asks the launcher to pin [provider]; false when it can't even be asked. */
 private fun requestPin(context: Context, provider: ComponentName): Boolean {

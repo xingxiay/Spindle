@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.spindle.vinyl.R
 import com.spindle.vinyl.core.Lyrics
+import com.spindle.vinyl.core.LyricsSourceId
 import com.spindle.vinyl.core.LyricsState
 import com.spindle.vinyl.core.NowPlaying
 import com.spindle.vinyl.ui.player.EqualizerBars
@@ -134,7 +135,8 @@ fun LyricsBody(
     state: LyricsState,
     nowPlaying: NowPlaying?,
     showTranslation: Boolean,
-    neteaseOn: Boolean,
+    /** The lyrics sources switched on, in order: named when nothing was found */
+    sources: List<LyricsSourceId>,
     haptics: Haptics,
     onSeek: (Long) -> Unit,
     onEnable: () -> Unit,
@@ -168,12 +170,10 @@ fun LyricsBody(
             }
             is LyricsState.Loading -> LyricsShimmer()
             is LyricsState.NotFound -> {
-                val lrclib = stringResource(R.string.ui_lyrics_source_lrclib)
-                val sources = if (neteaseOn) stringResource(R.string.ui_lyrics_sources_both, lrclib, stringResource(R.string.ui_lyrics_source_netease)) else lrclib
                 LyricsMessage(
                     icon = Icons.Rounded.SearchOff,
                     title = stringResource(R.string.ui_lyrics_not_found_title),
-                    body = stringResource(R.string.ui_lyrics_not_found_body, sources),
+                    body = stringResource(R.string.ui_lyrics_not_found_body, sourceList(sources)),
                     action = stringResource(R.string.ui_try_again),
                     onAction = { haptics.click(); onRetry() },
                 )
@@ -372,5 +372,28 @@ private fun LyricsMessage(
                 Text(note, style = MaterialTheme.typography.bodySmall, color = ambient.contentVariant, textAlign = TextAlign.Center)
             }
         }
+    }
+}
+
+/** A lyrics source's name, as the settings and messages show it */
+@Composable
+fun lyricsSourceName(id: LyricsSourceId): String = stringResource(
+    when (id) {
+        LyricsSourceId.Lrclib -> R.string.ui_lyrics_source_lrclib
+        LyricsSourceId.Netease -> R.string.ui_lyrics_source_netease
+        LyricsSourceId.QQMusic -> R.string.ui_lyrics_source_qqmusic
+        LyricsSourceId.Kugou -> R.string.ui_lyrics_source_kugou
+        LyricsSourceId.LyricsOvh -> R.string.ui_lyrics_source_lyricsovh
+    }
+)
+
+/** "LRCLIB", "LRCLIB and NetEase Cloud Music", "A, B and C" */
+@Composable
+private fun sourceList(sources: List<LyricsSourceId>): String {
+    val names = sources.map { lyricsSourceName(it) }
+    return when (names.size) {
+        0 -> ""
+        1 -> names[0]
+        else -> stringResource(R.string.ui_lyrics_sources_both, names.dropLast(1).joinToString(", "), names.last())
     }
 }

@@ -14,7 +14,6 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import com.spindle.vinyl.lyrics.TranslationLanguages
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -69,6 +68,61 @@ enum class FloatingColor { Album, White, Accent }
  */
 enum class FloatingLines { One, Two, Three, Five }
 
+/** The script Chinese translations are shown in: Simplified or Traditional */
+enum class ChineseScript(val tag: String) { Hans("zh-Hans"), Hant("zh-Hant") }
+
+/**
+ *  A place lyrics are looked up. [key] is how it is stored (never change one); [official]: false
+ *  for an unofficial API that may stop working any day. [plainOnly]: never has timing, so it is
+ *  asked only when no other source on had synced lyrics. [translations]: often has a Chinese
+ *  translation of the lines. New providers go at the end (the order here is also the default
+ *  order): stored lists that don't name them get them appended, switched on.
+ */
+enum class LyricsSourceId(val key: String, val official: Boolean, val plainOnly: Boolean = false, val translations: Boolean = false) {
+    Lrclib("lrclib", official = true),
+    Netease("netease", official = false, translations = true),
+    QQMusic("qqmusic", official = false, translations = true),
+    Kugou("kugou", official = false, translations = true),
+    LyricsOvh("lyricsovh", official = true, plainOnly = true),
+}
+
+/** One lyrics source in the user's order, and whether it is asked at all */
+data class SourcePref(val id: LyricsSourceId, val enabled: Boolean)
+
+/** The lyrics source list's storage and rules. Pure Kotlin, unit-tested in SettingsCodecTest. */
+object LyricsSources {
+    /** Every source, in the order they were added, all on */
+    val DEFAULT: List<SourcePref> = LyricsSourceId.entries.map { SourcePref(it, true) }
+
+    /** "lrclib:1,netease:0" */
+    fun encode(list: List<SourcePref>): String = list.joinToString(",") { "${it.id.key}:${if (it.enabled) 1 else 0}" }
+
+    /**
+     *  The stored [value] as a usable list: unknown ids dropped, repeats dropped, missing sources
+     *  appended (on), and never all off. With nothing stored, the list from before the order could
+     *  be changed: LRCLIB, then NetEase as its old switch [legacyNetease] said (on by default).
+     */
+    fun decode(value: String?, legacyNetease: Boolean?): List<SourcePref> {
+        if (value.isNullOrBlank()) {
+            return normalize(listOf(SourcePref(LyricsSourceId.Lrclib, true), SourcePref(LyricsSourceId.Netease, legacyNetease ?: true)))
+        }
+        val parsed = value.split(',').mapNotNull { part ->
+            val key = part.substringBefore(':').trim()
+            val id = LyricsSourceId.entries.firstOrNull { it.key == key } ?: return@mapNotNull null
+            SourcePref(id, part.substringAfter(':', "1").trim() != "0")
+        }
+        return normalize(parsed)
+    }
+
+    /** No repeats, every source present (missing ones appended, on), at least one on (the first, if none was). */
+    fun normalize(list: List<SourcePref>): List<SourcePref> {
+        val out = list.distinctBy { it.id }.toMutableList()
+        for (id in LyricsSourceId.entries) if (out.none { it.id == id }) out += SourcePref(id, true)
+        if (out.none { it.enabled }) out[0] = out[0].copy(enabled = true)
+        return out
+    }
+}
+
 /** Floating lyrics text sizes, in sp: from [FLOATING_TEXT_MIN] to [FLOATING_TEXT_MAX] in steps of [FLOATING_TEXT_STEP] */
 const val FLOATING_TEXT_MIN = 14f
 const val FLOATING_TEXT_MAX = 30f
@@ -100,13 +154,12 @@ data class Settings(
     val coverSize: Float = 0.55f,
     /** Look up synced lyrics online for the playing song */
     val lyricsEnabled: Boolean = true,
-    /**
-     *  The language lyrics are translated into, shown as a line under each lyric:
-     *  [TranslationLanguages.OFF], [TranslationLanguages.SYSTEM] or a BCP-47 tag (see [TranslationLanguages.choices])
-     */
-    val translationLanguage: String = TranslationLanguages.DEFAULT,
-    /** Also ask NetEase Cloud Music (much better coverage of Chinese songs) after LRCLIB */
-    val lyricsNetease: Boolean = true,
+    /** Show a Chinese translation under each lyric (a song already in Chinese gets none) */
+    val translateToChinese: Boolean = true,
+    /** Simplified or Traditional characters for those translations */
+    val chineseScript: ChineseScript = ChineseScript.Hans,
+    /** Where lyrics are looked up, in the order they are asked; see [LyricsSources] */
+    val lyricsSources: List<SourcePref> = LyricsSources.DEFAULT,
     val stageLyrics: StageLyrics = StageLyrics.Normal,
     val stageLines: StageLines = StageLines.Auto,
     val effects: Effects = Effects.Auto,
@@ -126,8 +179,14 @@ data class Settings(
     /** 0..1: the floating lyrics' width, from the narrowest they go (0) to the widest (1) */
     val floatingWidth: Float = 1f,
 ) {
-    /** Translations are shown under the lyrics (in whichever language) */
-    val lyricsTranslation: Boolean get() = translationLanguage != TranslationLanguages.OFF
+    /** Translations are shown under the lyrics */
+    val lyricsTranslation: Boolean get() = translateToChinese
+
+    /** The language tag lyrics are translated into, or null for none */
+    val translationTarget: String? get() = if (translateToChinese) chineseScript.tag else null
+
+    /** The sources that are on, in the order they are asked */
+    val enabledLyricsSources: List<LyricsSourceId> get() = lyricsSources.filter { it.enabled }.map { it.id }
 }
 
 /**
@@ -167,9 +226,15 @@ internal object SettingsCodec {
         val skin = stringPreferencesKey("skin")
         val coverSize = floatPreferencesKey("cover_size")
         val lyrics = booleanPreferencesKey("lyrics_enabled")
-        /** Before the language picker: show translations or not. Read once, to carry "off" over */
+        val translateChinese = booleanPreferencesKey("translate_chinese")
+        val chineseScript = stringPreferencesKey("chinese_script")
+        val lyricsSources = stringPreferencesKey("lyrics_sources")
+        //Older settings, read only to carry the user's choice over, then removed
+        /** Before the language picker: show translations or not */
         val lyricsTranslation = booleanPreferencesKey("lyrics_translation")
+        /** The language picker: "off", "system" or a BCP-47 tag */
         val translationLanguage = stringPreferencesKey("lyrics_translation_language")
+        /** Before the source order: also ask NetEase after LRCLIB */
         val lyricsNetease = booleanPreferencesKey("lyrics_netease")
         val stageLyrics = stringPreferencesKey("stage_lyrics")
         val stageLines = stringPreferencesKey("stage_lines")
@@ -202,9 +267,12 @@ internal object SettingsCodec {
         prefs[K.skin] = s.skin.name
         prefs[K.coverSize] = s.coverSize
         prefs[K.lyrics] = s.lyricsEnabled
-        prefs[K.translationLanguage] = s.translationLanguage
+        prefs[K.translateChinese] = s.translateToChinese
+        prefs[K.chineseScript] = s.chineseScript.name
+        prefs[K.lyricsSources] = LyricsSources.encode(s.lyricsSources)
         prefs.remove(K.lyricsTranslation)
-        prefs[K.lyricsNetease] = s.lyricsNetease
+        prefs.remove(K.translationLanguage)
+        prefs.remove(K.lyricsNetease)
         prefs[K.stageLyrics] = s.stageLyrics.name
         prefs[K.stageLines] = s.stageLines.name
         prefs[K.effects] = s.effects.name
@@ -221,8 +289,22 @@ internal object SettingsCodec {
 
     fun read(prefs: Preferences): Settings = prefs.toSettings()
 
+    /**
+     *  The translation setting from before the Chinese switch, if one was saved: "off", "system", or
+     *  a language tag (only the Chinese script of it still matters).
+     */
+    private fun Preferences.legacyTranslation(): String? =
+        this[K.translationLanguage]?.takeIf { it.isNotBlank() } ?: if (this[K.lyricsTranslation] == false) "off" else null
+
+    /** A language tag that means Traditional characters: zh-Hant, or Chinese for Taiwan, Hong Kong or Macau */
+    private fun traditional(tag: String): Boolean {
+        val parts = tag.lowercase().split('-', '_')
+        return parts.firstOrNull() == "zh" && ("hant" in parts || "tw" in parts || "hk" in parts || "mo" in parts)
+    }
+
     private fun Preferences.toSettings(): Settings {
         val d = Settings()
+        val legacy = legacyTranslation()
         return Settings(
             pinNotification = this[K.pin] ?: d.pinNotification,
             spinOnSurfaces = this[K.spin] ?: d.spinOnSurfaces,
@@ -240,9 +322,10 @@ internal object SettingsCodec {
             skin = this[K.skin]?.let { n -> Skin.entries.firstOrNull { it.name == n } } ?: d.skin,
             coverSize = (this[K.coverSize] ?: d.coverSize).coerceIn(0f, 1f),
             lyricsEnabled = this[K.lyrics] ?: d.lyricsEnabled,
-            translationLanguage = this[K.translationLanguage]?.takeIf { it.isNotBlank() }
-                ?: if (this[K.lyricsTranslation] == false) TranslationLanguages.OFF else d.translationLanguage,
-            lyricsNetease = this[K.lyricsNetease] ?: d.lyricsNetease,
+            translateToChinese = this[K.translateChinese] ?: legacy?.let { it != "off" } ?: d.translateToChinese,
+            chineseScript = this[K.chineseScript]?.let { n -> ChineseScript.entries.firstOrNull { it.name == n } }
+                ?: legacy?.let { if (traditional(it)) ChineseScript.Hant else ChineseScript.Hans } ?: d.chineseScript,
+            lyricsSources = LyricsSources.decode(this[K.lyricsSources], this[K.lyricsNetease]),
             stageLyrics = this[K.stageLyrics]?.let { n -> StageLyrics.entries.firstOrNull { it.name == n } } ?: d.stageLyrics,
             stageLines = this[K.stageLines]?.let { n -> StageLines.entries.firstOrNull { it.name == n } } ?: d.stageLines,
             effects = this[K.effects]?.let { n -> Effects.entries.firstOrNull { it.name == n } } ?: d.effects,

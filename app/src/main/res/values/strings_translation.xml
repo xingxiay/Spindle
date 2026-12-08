@@ -1,13 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Lyrics translation language -->
-    <string name="ui_tr_title">Translate lyrics</string>
-    <string name="ui_tr_off">Off</string>
-    <string name="ui_tr_system">Follow system</string>
-    <!-- %1$s: the system language, in its own name -->
-    <string name="ui_tr_system_current">Follow system (%1$s)</string>
-    <string name="ui_tr_sheet_title">Translate lyrics into</string>
-    <string name="ui_tr_hint">Simplified Chinese uses NetEase Cloud Music\'s own translation when a song has one. Everything else is machine translated by Google, which is sent the lyric lines only. Songs already in the chosen language aren\'t translated.</string>
+    <!-- Lyrics translation -->
     <!-- Under the lyrics, below "Lyrics from …" -->
     <string name="ui_lyrics_machine_translated">Machine translated by Google</string>
 </resources>

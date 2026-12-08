@@ -36,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -146,13 +147,16 @@ internal fun Panel(ui: PlayerUi, centered: Boolean, modifier: Modifier = Modifie
         modifier.hazeSource(haze, zIndex = 2f, key = CONTENT_KEY),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        val reconnect by ui.vm.reconnect.collectAsStateWithLifecycle()
         Crossfade(targetState = np == null, animationSpec = tween(500), label = "idle") { idle ->
             if (idle || np == null) {
                 IdlePanel(
                     connected = ui.state.listenerConnected,
+                    reconnect = reconnect,
                     apps = ui.apps,
                     haptics = ui.haptics,
-                    onResume = { ui.commands.play() },
+                    //Also reconnects when not connected, and the hint says how that went
+                    onResume = { ui.vm.resume() },
                     modifier = Modifier.fillMaxWidth(),
                     centered = centered,
                 )

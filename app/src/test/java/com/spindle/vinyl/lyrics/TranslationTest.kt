@@ -1,6 +1,8 @@
 package com.spindle.vinyl.lyrics
 
+import com.spindle.vinyl.core.ChineseScript
 import com.spindle.vinyl.core.LyricLine
+import com.spindle.vinyl.core.Settings
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -8,7 +10,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
-import java.util.Locale
 
 /** Invented lines only. */
 class TranslationTest {
@@ -275,19 +276,21 @@ class TranslationTest {
     }
 
     @Test
-    fun settingResolvesToALanguage() {
-        assertNull(TranslationLanguages.resolve(TranslationLanguages.OFF, Locale.US))
-        assertEquals("ko", TranslationLanguages.resolve("ko", Locale.US))
-        assertEquals("en", TranslationLanguages.resolve(TranslationLanguages.SYSTEM, Locale.US))
-        assertEquals("zh-Hant", TranslationLanguages.resolve(TranslationLanguages.SYSTEM, Locale.TAIWAN))
-        assertEquals("zh-Hant", TranslationLanguages.resolve(TranslationLanguages.SYSTEM, Locale.forLanguageTag("zh-Hant-MY")))
-        assertEquals("zh-Hans", TranslationLanguages.resolve(TranslationLanguages.SYSTEM, Locale.forLanguageTag("zh-SG")))
-        assertEquals("id", TranslationLanguages.fromLocale(Locale.forLanguageTag("id-ID")))
-        assertEquals("pt", TranslationLanguages.resolve(TranslationLanguages.SYSTEM, Locale.forLanguageTag("pt-BR")))
-        assertEquals("zh-CN", TranslationLanguages.googleCode("zh-Hans"))
-        assertEquals("zh-TW", TranslationLanguages.googleCode("zh-Hant"))
-        assertEquals("ms", TranslationLanguages.googleCode("ms"))
-        assertEquals("Deutsch", TranslationLanguages.nativeName("de"))
+    fun languageTagsMapToGoogleCodes() {
+        assertEquals("zh-CN", TranslationRules.googleCode(ChineseScript.Hans.tag))
+        assertEquals("zh-TW", TranslationRules.googleCode(ChineseScript.Hant.tag))
+        assertEquals("ms", TranslationRules.googleCode("ms"))
+        assertEquals("iw", TranslationRules.googleCode("he"))
+    }
+
+    @Test
+    fun theChineseSwitchPicksTheTarget() {
+        //Traditional: the Simplified human translation is converted, not the original translated afresh
+        val lines = bilingual(japanese, chinese)
+        assertEquals(TranslationPlan.Human, TranslationRules.plan(lines, Settings().translationTarget))
+        val tw = TranslationRules.plan(lines, Settings(chineseScript = ChineseScript.Hant).translationTarget) as TranslationPlan.Machine
+        assertEquals("zh-TW", tw.to)
+        assertEquals(TranslationPlan.None, TranslationRules.plan(lines, Settings(translateToChinese = false).translationTarget))
     }
 
     // ---- The whole fill ----

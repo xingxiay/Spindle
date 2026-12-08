@@ -240,7 +240,7 @@ private fun LyricsView(ui: PlayerUi, np: NowPlaying, slot: ((LayoutCoordinates) 
             state = ui.lyrics,
             nowPlaying = np,
             showTranslation = ui.settings.lyricsTranslation,
-            neteaseOn = ui.settings.lyricsNetease,
+            sources = ui.settings.enabledLyricsSources,
             haptics = ui.haptics,
             onSeek = { ui.commands.seekTo(it) },
             onEnable = { ui.vm.update { it.copy(lyricsEnabled = true) } },

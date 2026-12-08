@@ -1,6 +1,7 @@
 package com.spindle.vinyl.media
 
 import android.app.Application
+import android.content.Context
 import com.spindle.vinyl.core.ListenerAccess
 import com.spindle.vinyl.core.PlayerHub
 import com.spindle.vinyl.core.SettingsRepository
@@ -10,9 +11,20 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** How a reconnect the user asked for ([MediaLayer.reconnect]) ended */
+enum class ReconnectResult {
+    Connected,
+    /** Notification Access is off: nothing to reconnect to */
+    NoAccess,
+    /** Asked both ways and the system still didn't bind the listener */
+    NoAnswer,
+}
 
 /** Entry point of the media layer, started once from Application.onCreate. */
 object MediaLayer {
@@ -29,6 +41,28 @@ object MediaLayer {
     fun onForeground(app: Application) {
         if (!SessionTracker.refresh()) ListenerAccess.requestRebind(app)
     }
+
+    /** How long each way of asking for the listener gets before the next is tried */
+    private const val RECONNECT_POLITE_MS = 2_500L
+    private const val RECONNECT_FORCE_MS = 6_000L
+
+    /**
+     *  Reconnect now, as asked from the UI, and say how it went: re-read the sessions (enough when
+     *  only a callback was lost), else ask the system to rebind, else toggle the service component
+     *  (what works on ROMs that ignore the request). Each step waits for the listener to attach.
+     */
+    suspend fun reconnect(context: Context): ReconnectResult {
+        val app = context.applicationContext
+        if (!ListenerAccess.isGranted(app)) return ReconnectResult.NoAccess
+        if (withContext(Dispatchers.Main) { SessionTracker.refresh() }) return ReconnectResult.Connected
+        ListenerAccess.requestRebind(app)
+        if (attachedWithin(RECONNECT_POLITE_MS)) return ReconnectResult.Connected
+        ListenerAccess.forceRebind(app)
+        return if (attachedWithin(RECONNECT_FORCE_MS)) ReconnectResult.Connected else ReconnectResult.NoAnswer
+    }
+
+    private suspend fun attachedWithin(ms: Long): Boolean =
+        withTimeoutOrNull(ms) { PlayerHub.state.first { it.listenerConnected } } != null
 
     fun start(app: Application, scope: CoroutineScope) {
         SessionTracker.init(app)

@@ -114,7 +114,8 @@ internal object TitleCleaner {
         return a.replace(Regex("\\s+"), " ").trim()
     }
 
-    private fun splitArtists(s: String): List<String> =
+    /** "A、B & C" → its names (a source's own artist field, as for the track's) */
+    fun splitArtists(s: String): List<String> =
         s.split(ARTIST_SPLIT).map { it.trim() }.filter { it.isNotEmpty() }
 
     private fun isChannel(artist: String): Boolean =

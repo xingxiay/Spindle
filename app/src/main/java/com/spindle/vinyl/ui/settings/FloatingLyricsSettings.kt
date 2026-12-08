@@ -85,7 +85,7 @@ internal fun FloatingLyricsCard(vm: SpindleViewModel, s: Settings, palette: ArtP
     Card {
         SwitchRow(
             Icons.Rounded.PictureInPictureAlt, stringResource(R.string.ui_float_title), stringResource(R.string.ui_float_desc),
-            s.floatingLyrics, haptics, enabled = s.lyricsEnabled,
+            s.floatingLyrics, haptics, enabled = s.lyricsEnabled, modifier = Modifier.settingAnchor(SettingItem.FloatingLyrics),
         ) { checked -> vm.update { it.copy(floatingLyrics = checked) } }
         AnimatedVisibility(on && !allowed) {
             Notice(
@@ -102,80 +102,90 @@ internal fun FloatingLyricsCard(vm: SpindleViewModel, s: Settings, palette: ArtP
                 var glass by remember(s.floatingBackground) { mutableFloatStateOf(s.floatingBackground) }
                 FloatingPreview(s, palette, size, width, glass)
                 Divider()
-                SwitchRow(Icons.Rounded.Lock, stringResource(R.string.ui_float_lock_title), stringResource(R.string.ui_float_lock_desc), s.floatingLocked, haptics) { locked ->
+                SwitchRow(Icons.Rounded.Lock, stringResource(R.string.ui_float_lock_title), stringResource(R.string.ui_float_lock_desc), s.floatingLocked, haptics, modifier = Modifier.settingAnchor(SettingItem.FloatingLock)) { locked ->
                     vm.update { it.copy(floatingLocked = locked) }
                 }
                 Divider()
-                RowLabel(Icons.Rounded.ViewAgenda, stringResource(R.string.ui_float_lines_title), stringResource(R.string.ui_float_lines_desc))
-                Segmented(
-                    options = FloatingLines.entries.map { stringResource(it.label) },
-                    selected = FloatingLines.entries.indexOf(s.floatingLines),
-                    haptics = haptics,
-                    modifier = Modifier.padding(top = 10.dp, bottom = 8.dp),
-                ) { i -> vm.update { it.copy(floatingLines = FloatingLines.entries[i]) } }
+                Anchored(SettingItem.FloatingLines) {
+                    RowLabel(Icons.Rounded.ViewAgenda, stringResource(R.string.ui_float_lines_title), stringResource(R.string.ui_float_lines_desc))
+                    Segmented(
+                        options = FloatingLines.entries.map { stringResource(it.label) },
+                        selected = FloatingLines.entries.indexOf(s.floatingLines),
+                        haptics = haptics,
+                        modifier = Modifier.padding(top = 10.dp, bottom = 8.dp),
+                    ) { i -> vm.update { it.copy(floatingLines = FloatingLines.entries[i]) } }
+                }
                 Divider()
-                val sizeLabel = stringResource(R.string.ui_float_size_title)
-                val sizeValue = stringResource(R.string.ui_float_size_value, size.roundToInt())
-                RowLabel(Icons.Rounded.FormatSize, sizeLabel, sizeValue)
-                Slider(
-                    value = size,
-                    onValueChange = { size = it },
-                    onValueChangeFinished = {
-                        haptics.confirm()
-                        vm.update { it.copy(floatingTextSize = size) }
-                    },
-                    valueRange = FLOATING_TEXT_MIN..FLOATING_TEXT_MAX,
-                    steps = ((FLOATING_TEXT_MAX - FLOATING_TEXT_MIN) / FLOATING_TEXT_STEP).roundToInt() - 1,
-                    colors = sliderColors(),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .semantics {
-                            contentDescription = sizeLabel
-                            stateDescription = sizeValue
+                Anchored(SettingItem.FloatingSize) {
+                    val sizeLabel = stringResource(R.string.ui_float_size_title)
+                    val sizeValue = stringResource(R.string.ui_float_size_value, size.roundToInt())
+                    RowLabel(Icons.Rounded.FormatSize, sizeLabel, sizeValue)
+                    Slider(
+                        value = size,
+                        onValueChange = { size = it },
+                        onValueChangeFinished = {
+                            haptics.confirm()
+                            vm.update { it.copy(floatingTextSize = size) }
                         },
-                )
+                        valueRange = FLOATING_TEXT_MIN..FLOATING_TEXT_MAX,
+                        steps = ((FLOATING_TEXT_MAX - FLOATING_TEXT_MIN) / FLOATING_TEXT_STEP).roundToInt() - 1,
+                        colors = sliderColors(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics {
+                                contentDescription = sizeLabel
+                                stateDescription = sizeValue
+                            },
+                    )
+                }
                 Divider()
-                val widthLabel = stringResource(R.string.ui_float_width_title)
-                RowLabel(Icons.Rounded.WidthWide, widthLabel, stringResource(R.string.ui_float_width_desc))
-                Slider(
-                    value = width,
-                    onValueChange = { width = it },
-                    onValueChangeFinished = { vm.update { it.copy(floatingWidth = width) } },
-                    colors = sliderColors(),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .semantics {
-                            contentDescription = widthLabel
-                            stateDescription = "${(width * 100).roundToInt()}%"
-                        },
-                )
+                Anchored(SettingItem.FloatingWidth) {
+                    val widthLabel = stringResource(R.string.ui_float_width_title)
+                    RowLabel(Icons.Rounded.WidthWide, widthLabel, stringResource(R.string.ui_float_width_desc))
+                    Slider(
+                        value = width,
+                        onValueChange = { width = it },
+                        onValueChangeFinished = { vm.update { it.copy(floatingWidth = width) } },
+                        colors = sliderColors(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics {
+                                contentDescription = widthLabel
+                                stateDescription = "${(width * 100).roundToInt()}%"
+                            },
+                    )
+                }
                 Divider()
-                RowLabel(Icons.Rounded.FormatColorText, stringResource(R.string.ui_float_color_title), null)
-                Segmented(
-                    options = listOf(
-                        stringResource(R.string.ui_float_color_album),
-                        stringResource(R.string.ui_float_color_white),
-                        stringResource(R.string.ui_float_color_accent),
-                    ),
-                    selected = FloatingColor.entries.indexOf(s.floatingColor),
-                    haptics = haptics,
-                    modifier = Modifier.padding(top = 10.dp, bottom = 8.dp),
-                ) { i -> vm.update { it.copy(floatingColor = FloatingColor.entries[i]) } }
+                Anchored(SettingItem.FloatingColor) {
+                    RowLabel(Icons.Rounded.FormatColorText, stringResource(R.string.ui_float_color_title), null)
+                    Segmented(
+                        options = listOf(
+                            stringResource(R.string.ui_float_color_album),
+                            stringResource(R.string.ui_float_color_white),
+                            stringResource(R.string.ui_float_color_accent),
+                        ),
+                        selected = FloatingColor.entries.indexOf(s.floatingColor),
+                        haptics = haptics,
+                        modifier = Modifier.padding(top = 10.dp, bottom = 8.dp),
+                    ) { i -> vm.update { it.copy(floatingColor = FloatingColor.entries[i]) } }
+                }
                 Divider()
-                RowLabel(Icons.Rounded.Opacity, stringResource(R.string.ui_float_background_title), stringResource(R.string.ui_float_background_desc))
-                val glassLabel = stringResource(R.string.ui_float_background_title)
-                Slider(
-                    value = glass,
-                    onValueChange = { glass = it },
-                    onValueChangeFinished = { vm.update { it.copy(floatingBackground = glass) } },
-                    colors = sliderColors(),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .semantics {
-                            contentDescription = glassLabel
-                            stateDescription = "${(glass * 100).roundToInt()}%"
-                        },
-                )
+                Anchored(SettingItem.FloatingBackground) {
+                    RowLabel(Icons.Rounded.Opacity, stringResource(R.string.ui_float_background_title), stringResource(R.string.ui_float_background_desc))
+                    val glassLabel = stringResource(R.string.ui_float_background_title)
+                    Slider(
+                        value = glass,
+                        onValueChange = { glass = it },
+                        onValueChangeFinished = { vm.update { it.copy(floatingBackground = glass) } },
+                        colors = sliderColors(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics {
+                                contentDescription = glassLabel
+                                stateDescription = "${(glass * 100).roundToInt()}%"
+                            },
+                    )
+                }
                 Row(Modifier.padding(top = 6.dp, bottom = 2.dp), verticalAlignment = Alignment.Top) {
                     Icon(Icons.Rounded.TouchApp, null, tint = ambient.contentVariant, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(12.dp))

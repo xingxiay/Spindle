@@ -1,6 +1,7 @@
 package com.spindle.vinyl.lyrics
 
 import android.util.Log
+import com.spindle.vinyl.core.LyricsSourceId
 import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONException
@@ -17,6 +18,8 @@ internal data class ProviderHit(
 
 /** One lyrics source. Throws [IOException] when the source can't be reached or answers nonsense. */
 internal interface LyricsProvider {
+    /** Which setting switches it on and orders it */
+    val id: LyricsSourceId
     val name: String
 
     /** The best match for the track, never one whose [ProviderHit.id] is in [exclude]. */
@@ -39,7 +42,8 @@ private class LrclibEntry(val id: Long, val synced: String?, val plain: String?,
  *  others still count; the lookup fails only when none got an answer, or at once when offline.
  */
 internal class LrclibProvider : LyricsProvider {
-    override val name = "LRCLIB"
+    override val id = LyricsSourceId.Lrclib
+    override val name = NAME
 
     override suspend fun find(query: TitleCleaner.Query, rawTitle: String, durationMs: Long, exclude: Set<String>): ProviderHit? {
         val found = LinkedHashMap<Long, Candidate<LrclibEntry>>()
@@ -128,11 +132,13 @@ internal class LrclibProvider : LyricsProvider {
         return ranked.firstOrNull { !it.candidate.payload.synced.isNullOrBlank() && it.score >= top.score - 0.1 } ?: top
     }
 
-    private companion object {
-        const val TAG = "SpindleLyrics"
-        const val BASE = "https://lrclib.net/api"
+    companion object {
+        /** Shown as where lyrics came from, and kept in the cache */
+        const val NAME = "LRCLIB"
+        private const val TAG = "SpindleLyrics"
+        private const val BASE = "https://lrclib.net/api"
         /** LRCLIB asks clients to identify themselves; generic, nothing about the user */
-        val HEADERS = mapOf("User-Agent" to "Spindle/1.0 (Android)")
+        private val HEADERS = mapOf("User-Agent" to "Spindle/1.0 (Android)")
     }
 }
 
@@ -151,7 +157,8 @@ internal class LrclibProvider : LyricsProvider {
  *  be loaded, or at once when offline.
  */
 internal class NeteaseProvider : LyricsProvider {
-    override val name = "NetEase Cloud Music"
+    override val id = LyricsSourceId.Netease
+    override val name = NAME
 
     override suspend fun find(query: TitleCleaner.Query, rawTitle: String, durationMs: Long, exclude: Set<String>): ProviderHit? {
         val found = LinkedHashMap<Long, Candidate<Long>>()
@@ -296,19 +303,24 @@ internal class NeteaseProvider : LyricsProvider {
         return LrcParser.mergeTranslation(main, trans)
     }
 
-    private companion object {
-        const val TAG = "SpindleLyrics"
-        const val BASE = "https://music.163.com"
+    companion object {
+        /** Shown as where lyrics came from, and kept in the cache */
+        const val NAME = "NetEase Cloud Music"
+        private const val TAG = "SpindleLyrics"
+        private const val BASE = "https://music.163.com"
         /** NetEase rejects obvious non-browser clients; a stock mobile browser identity, nothing about the user */
-        val HEADERS = mapOf(
+        private val HEADERS = mapOf(
             "User-Agent" to "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36",
             "Referer" to "https://music.163.com/",
         )
     }
 }
 
+/** A stock mobile browser identity for sources that turn away other clients; nothing about the user */
+internal const val BROWSER_AGENT = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36"
+
 /** Shared clean-up: credit lines out, "instrumental" markers recognised. */
-private fun finish(lyrics: ParsedLyrics, query: TitleCleaner.Query): ParsedLyrics {
+internal fun finish(lyrics: ParsedLyrics, query: TitleCleaner.Query): ParsedLyrics {
     if (lyrics.instrumental) return lyrics
     if (LrcParser.isInstrumentalMarker(lyrics)) return ParsedLyrics(synced = false, lines = emptyList(), instrumental = true)
     return LrcParser.stripCredits(lyrics, query.title, query.artist)
@@ -327,3 +339,33 @@ private fun JSONArray?.strings(field: String?): List<String> {
     }
     return out
 }
+
+// ---- MiniJson access, for the providers that parse with it (org.json is only a stub in unit tests) ----
+
+/** [body] parsed; malformed JSON is the source answering nonsense: an [IOException]. */
+internal fun parseJson(body: String, what: String): Any? = try {
+    MiniJson.parse(body.trim().removePrefix("﻿"))
+} catch (e: IllegalArgumentException) {
+    throw IOException("$what: bad response", e)
+}
+
+/** Field [key] of a JSON object, or null when this isn't one */
+internal fun Any?.field(key: String): Any? = (this as? Map<*, *>)?.get(key)
+
+/** Field [key] as text: strings as they are, whole numbers without ".0"; "" when missing */
+internal fun Any?.str(key: String): String = when (val v = field(key)) {
+    is String -> v
+    is Double -> if (v % 1.0 == 0.0) v.toLong().toString() else v.toString()
+    is Boolean -> v.toString()
+    else -> ""
+}
+
+/** Field [key] as a whole number (also from a numeric string), or [default] */
+internal fun Any?.num(key: String, default: Long = 0): Long = when (val v = field(key)) {
+    is Double -> v.toLong()
+    is String -> v.trim().toLongOrNull() ?: default
+    else -> default
+}
+
+/** Field [key] as an array, or null */
+internal fun Any?.array(key: String): List<Any?>? = field(key) as? List<Any?>

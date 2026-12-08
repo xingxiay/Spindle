@@ -35,6 +35,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.spindle.vinyl.R
+import com.spindle.vinyl.ui.SpindleViewModel.Reconnect
+import com.spindle.vinyl.ui.color
+import com.spindle.vinyl.ui.message
 import com.spindle.vinyl.ui.glass.liquidGlass
 import com.spindle.vinyl.ui.glass.frosted
 import com.spindle.vinyl.ui.glass.Thickness
@@ -45,10 +48,11 @@ import com.spindle.vinyl.ui.util.MusicApp
 import com.spindle.vinyl.ui.util.Packages
 import com.spindle.vinyl.ui.util.rememberAppIcon
 
-/** Nothing playing: say so, offer to resume the last player, or open one. */
+/** Nothing playing: say so, offer to resume the last player, or open one. [reconnect]: how a reconnect (started by Resume) is going. */
 @Composable
 fun IdlePanel(
     connected: Boolean,
+    reconnect: Reconnect,
     apps: List<MusicApp>,
     haptics: Haptics,
     onResume: () -> Unit,
@@ -64,10 +68,11 @@ fun IdlePanel(
             color = ambient.content,
             textAlign = if (centered) TextAlign.Center else TextAlign.Start,
         )
+        val status = reconnect.message()
         Text(
-            stringResource(if (connected) R.string.ui_nothing_playing_hint else R.string.ui_connecting),
+            stringResource(status ?: if (connected) R.string.ui_nothing_playing_hint else R.string.ui_connecting),
             style = MaterialTheme.typography.bodyMedium,
-            color = ambient.contentVariant,
+            color = if (status != null) reconnect.color() else ambient.contentVariant,
             textAlign = if (centered) TextAlign.Center else TextAlign.Start,
             modifier = Modifier.padding(top = 4.dp),
         )

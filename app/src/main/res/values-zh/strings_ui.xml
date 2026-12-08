@@ -58,11 +58,7 @@
 
     <!-- 设置 -->
     <string name="ui_settings_title">设置</string>
-    <string name="ui_section_surfaces">通知与小组件</string>
-    <string name="ui_section_turntable">唱机</string>
-    <string name="ui_section_players">播放器</string>
     <string name="ui_section_access">权限</string>
-    <string name="ui_section_about">关于</string>
     <string name="ui_pin_title">固定的正在播放卡片</string>
     <string name="ui_pin_desc">在通知栏常驻一张黑胶卡片</string>
     <string name="ui_notifications_blocked">Spindle 的通知已关闭，因此无法显示卡片。</string>
@@ -104,10 +100,13 @@
     <string name="ui_access_off">未开启：Spindle 无法知道正在播放什么</string>
     <string name="ui_access_open">打开设置</string>
     <string name="ui_access_reconnect">重新连接</string>
+    <string name="ui_reconnect_working">正在重新连接…</string>
+    <string name="ui_reconnect_done">已重新连接</string>
+    <string name="ui_reconnect_failed">重新连接失败：系统没有回应。请在设置里把 Spindle 的通知使用权关掉再打开。</string>
+    <string name="ui_reconnect_no_access">通知使用权未开启，请先在设置里打开。</string>
     <string name="ui_version">版本 %1$s</string>
 
     <!-- 外观（主题） -->
-    <string name="ui_section_look">外观</string>
     <string name="ui_theme_mode_title">浅色或深色</string>
     <string name="ui_theme_mode_desc">用于“专辑色”主题</string>
     <string name="ui_skin_album">专辑色</string>
@@ -130,12 +129,9 @@
     <string name="ui_cover_large">满版</string>
 
     <!-- 歌词 -->
-    <string name="ui_section_lyrics">歌词</string>
     <string name="ui_lyrics_title">显示歌词</string>
     <string name="ui_lyrics_desc">为正在播放的歌曲查找同步歌词</string>
-    <string name="ui_lyrics_netease_title">使用网易云音乐</string>
-    <string name="ui_lyrics_netease_desc">中文歌曲的歌词更全</string>
-    <string name="ui_lyrics_privacy">查找歌词时，会将歌曲名和歌手发送给 LRCLIB；开启后也会发送给网易云音乐。</string>
+    <string name="ui_lyrics_privacy">查找歌词时，会将歌曲名和歌手发送给已开启的歌词来源（LRCLIB、网易云音乐）。</string>
     <string name="ui_cd_lyrics_show">显示歌词</string>
     <string name="ui_cd_lyrics_hide">隐藏歌词</string>
     <string name="ui_cd_back_to_record">返回唱片</string>
@@ -147,6 +143,8 @@
     <string name="ui_lyrics_not_found_title">没有找到这首歌的歌词</string>
     <string name="ui_lyrics_not_found_body">已在%1$s中查找。</string>
     <string name="ui_lyrics_source_netease">网易云音乐</string>
+    <string name="ui_lyrics_source_qqmusic">QQ 音乐</string>
+    <string name="ui_lyrics_source_kugou">酷狗音乐</string>
     <string name="ui_lyrics_sources_both">%1$s 和 %2$s</string>
     <string name="ui_lyrics_offline_title">当前处于离线状态</string>
     <string name="ui_lyrics_offline_body">查找歌词需要联网，恢复网络后再试一次。</string>
@@ -172,6 +170,8 @@
     <string name="ui_widget_added">已添加到桌面</string>
     <string name="ui_widget_manual_title">从桌面添加</string>
     <string name="ui_widget_manual_unsupported">你的桌面不支持应用直接添加小组件，手动添加只需几秒：</string>
+    <string name="ui_widget_manual_refused">桌面拒绝了这个请求，请手动添加，只需几秒：</string>
+    <string name="ui_widget_manual_refused_coloros">ColorOS 只允许系统应用和白名单应用直接添加小组件，任何设置都改不了。手动添加只需几秒：</string>
     <string name="ui_widget_manual_no_response">桌面没有响应，请手动添加：</string>
     <string name="ui_widget_manual_returned">还没出现在桌面上？请手动添加：</string>
     <string name="ui_widget_step_1">长按桌面空白处</string>
@@ -203,4 +203,47 @@
     <string name="ui_effects_smooth">流畅优先</string>
     <string name="ui_effects_auto_smooth">自动：本机使用流畅优先（Android 12 或更旧）</string>
     <string name="ui_effects_auto_quality">自动：本机使用质量优先</string>
+
+    <!-- Settings: home page, search and categories -->
+    <string name="ui_cat_look">外观</string>
+    <string name="ui_cat_turntable">唱机</string>
+    <string name="ui_cat_lyrics">歌词与翻译</string>
+    <string name="ui_cat_floating">悬浮歌词</string>
+    <string name="ui_cat_surfaces">通知与小组件</string>
+    <string name="ui_cat_players">播放器</string>
+    <string name="ui_cat_system">系统与权限</string>
+    <string name="ui_cat_about">关于</string>
+    <string name="ui_cd_back">返回</string>
+    <string name="ui_search_hint">搜索设置</string>
+    <string name="ui_cd_clear_search">清除搜索</string>
+    <string name="ui_search_empty">没有与“%1$s”相关的设置</string>
+    <string name="ui_summary_on">开启</string>
+    <string name="ui_summary_off">关闭</string>
+    <string name="ui_summary_locked">已锁定</string>
+    <string name="ui_summary_no_translation">不翻译</string>
+    <string name="ui_summary_hans">简体中文</string>
+    <string name="ui_summary_hant">繁体中文</string>
+    <string name="ui_summary_card_on">通知卡片已开启</string>
+    <string name="ui_summary_card_off">通知卡片已关闭</string>
+    <string name="ui_summary_none_hidden">没有隐藏的 app</string>
+    <string name="ui_summary_hidden">已隐藏 %1$d 个</string>
+    <string name="ui_lyrics_sources_title">歌词来源</string>
+    <string name="ui_lyrics_sources_desc">从上往下依次查找，有时间轴的同步歌词优先。拖动来源左边的把手或长按来源，可以调整顺序。至少保留一个来源。</string>
+    <string name="ui_source_lrclib_desc">开放的众包同步歌词库</string>
+    <string name="ui_source_netease_desc">中文歌曲更全，带翻译</string>
+    <string name="ui_source_chinese_translation_desc">有中文翻译</string>
+    <string name="ui_source_lyricsovh_desc">只有纯文本歌词（不跟随播放），主要是英文歌，作为最后备用</string>
+    <string name="ui_source_unofficial">非官方接口，可能失效</string>
+    <string name="ui_cd_drag_handle">拖动以调整顺序</string>
+    <string name="ui_move_up">上移</string>
+    <string name="ui_move_down">下移</string>
+    <string name="ui_section_translation">翻译</string>
+    <string name="ui_translate_title">翻译成中文</string>
+    <string name="ui_translate_desc">在每行歌词下显示中文翻译；中文歌曲不翻译</string>
+    <string name="ui_script_title">简体或繁体</string>
+    <string name="ui_script_hans">简体</string>
+    <string name="ui_script_hant">繁体</string>
+    <string name="ui_translate_hint">歌曲有网易云音乐自带的翻译时优先使用（繁体会先转换）；否则由 Google 机器翻译，只会发送歌词文字。</string>
+    <string name="ui_section_stage">全屏模式</string>
+    <string name="ui_section_screen">屏幕与反馈</string>
 </resources>

@@ -256,7 +256,7 @@ private fun StageText(ui: PlayerUi, np: NowPlaying?, lines: StageLines, lyricSca
                         state = ui.lyrics,
                         nowPlaying = np,
                         showTranslation = ui.settings.lyricsTranslation,
-                        neteaseOn = ui.settings.lyricsNetease,
+                        sources = ui.settings.enabledLyricsSources,
                         haptics = ui.haptics,
                         onSeek = { ui.commands.seekTo(it) },
                         onEnable = { ui.vm.update { it.copy(lyricsEnabled = true) } },

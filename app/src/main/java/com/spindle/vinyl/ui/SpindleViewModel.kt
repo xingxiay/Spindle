@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.app.NotificationManagerCompat
@@ -18,15 +19,21 @@ import com.spindle.vinyl.core.PlayerState
 import com.spindle.vinyl.core.Settings
 import com.spindle.vinyl.core.SettingsRepository
 import com.spindle.vinyl.floating.OverlayPermission
+import com.spindle.vinyl.media.MediaLayer
+import com.spindle.vinyl.media.ReconnectResult
 import com.spindle.vinyl.ui.turntable.DeckMotion
 import com.spindle.vinyl.ui.turntable.SpinEngine
 import com.spindle.vinyl.ui.util.MusicApp
 import com.spindle.vinyl.ui.util.Packages
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -66,6 +73,9 @@ class SpindleViewModel(app: Application) : AndroidViewModel(app) {
     /** Opened through a "settings" entry point (App info, the Quick Settings tile): the player shows its settings, then clears this */
     var settingsRequested by mutableStateOf(false)
 
+    /** Bumped by each of those requests: Settings, if it is already open on a page, goes back to its home page */
+    var settingsHomeRequests by mutableIntStateOf(0)
+
     /**
      *  The settled Settings page hides the player. Below Quality the record and the backdrop then
      *  hold still: anything moving makes every frame redraw the whole (heavy) settings page.
@@ -80,6 +90,52 @@ class SpindleViewModel(app: Application) : AndroidViewModel(app) {
         set(value) = prefs.edit().putBoolean(KEY_ASKED_NOTIFICATIONS, value).apply()
 
     val commands: PlayerCommands get() = PlayerHub.commands
+
+    /** Where a reconnect the user asked for stands, for the access card and the idle screen */
+    enum class Reconnect { Idle, Working, Connected, Failed, NoAccess }
+
+    private val _reconnect = MutableStateFlow(Reconnect.Idle)
+    val reconnect: StateFlow<Reconnect> = _reconnect.asStateFlow()
+    private var reconnectJob: Job? = null
+
+    init {
+        //Connected some other way (the background retries, Settings) after a failed try: the error is stale
+        viewModelScope.launch {
+            PlayerHub.state.map { it.listenerConnected }.distinctUntilChanged().collect { connected ->
+                if (connected && (_reconnect.value == Reconnect.Failed || _reconnect.value == Reconnect.NoAccess)) _reconnect.value = Reconnect.Idle
+            }
+        }
+    }
+
+    /** Reconnects the listener and reports how it went in [reconnect]; a press while one runs is ignored. */
+    fun reconnect() {
+        if (reconnectJob?.isActive == true) return
+        reconnectJob = viewModelScope.launch {
+            _reconnect.value = Reconnect.Working
+            val result = MediaLayer.reconnect(getApplication())
+            _access.value = ListenerAccess.isGranted(getApplication())
+            _reconnect.value = when (result) {
+                ReconnectResult.Connected -> Reconnect.Connected
+                ReconnectResult.NoAccess -> Reconnect.NoAccess
+                ReconnectResult.NoAnswer -> Reconnect.Failed
+            }
+            //Success is said for a moment; a failure stays until it's tried again or connects
+            if (result == ReconnectResult.Connected) {
+                delay(RECONNECTED_SHOWN_MS)
+                _reconnect.value = Reconnect.Idle
+            }
+        }
+    }
+
+    /**
+     *  "Resume" on the idle screen: the play key goes out at once (it reaches the last player even
+     *  without the listener), and a listener that isn't attached is reconnected meanwhile, so the
+     *  song that starts shows up.
+     */
+    fun resume() {
+        commands.play()
+        if (!PlayerHub.state.value.listenerConnected) reconnect()
+    }
 
     /** Called on every resume: the user may be coming back from Settings. */
     fun refresh() {
@@ -126,5 +182,6 @@ class SpindleViewModel(app: Application) : AndroidViewModel(app) {
     private companion object {
         const val PREFS = "spindle_ui"
         const val KEY_ASKED_NOTIFICATIONS = "asked_notifications"
+        const val RECONNECTED_SHOWN_MS = 3_000L
     }
 }

@@ -104,6 +104,7 @@ fun PlayerScreen(
     LaunchedEffect(vm.settingsRequested) {
         if (vm.settingsRequested) {
             sheet = PlayerSheet.Settings
+            vm.settingsHomeRequests++
             vm.settingsRequested = false
         }
     }

@@ -2,6 +2,7 @@ package com.spindle.vinyl.lyrics
 
 import android.util.Log
 import com.spindle.vinyl.core.LyricLine
+import com.spindle.vinyl.core.LyricsSourceId
 import com.spindle.vinyl.core.Track
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -14,14 +15,47 @@ import java.security.MessageDigest
 internal sealed interface CacheEntry {
     val savedAt: Long
 
-    /** [id]: the record at its source ([ProviderHit.id]); "" in entries saved before it was kept */
-    data class Found(val lyrics: ParsedLyrics, val source: String, val id: String, override val savedAt: Long) : CacheEntry
+    /** The sources this answer has heard from: a source switched on later isn't in it */
+    val tried: Set<LyricsSourceId>
 
     /**
-     *  Nothing matched. [neteaseTried] so turning NetEase on later asks it instead of trusting this.
+     *  [id]: the record at its source ([ProviderHit.id]); "" in entries saved before it was kept.
+     *  [tried]: the sources asked for it, so a NetEase not yet asked can still offer its translation.
+     */
+    data class Found(
+        val lyrics: ParsedLyrics,
+        val source: String,
+        val id: String,
+        override val savedAt: Long,
+        override val tried: Set<LyricsSourceId> = emptySet(),
+    ) : CacheEntry
+
+    /**
+     *  Nothing matched in [tried]: a source switched on since is asked instead of trusting this.
      *  [partial]: a source could not be asked (server error, timeout), so this is kept only briefly.
      */
-    data class NotFound(val neteaseTried: Boolean, val partial: Boolean, override val savedAt: Long) : CacheEntry
+    data class NotFound(override val tried: Set<LyricsSourceId>, val partial: Boolean, override val savedAt: Long) : CacheEntry
+}
+
+/** Every source on now ([sources]) was asked for this "not found": it still holds. A source switched on (or added) since is asked instead. */
+internal fun CacheEntry.NotFound.covers(sources: List<LyricsSourceId>): Boolean = tried.containsAll(sources)
+
+/** The sources these lyrics are known to have come from or been asked of */
+internal fun CacheEntry.Found.asked(): Set<LyricsSourceId> = tried + setOfNotNull(LyricsCache.sourceIdOf(source))
+
+/**
+ *  The sources on now ([sources], in order) that might better these remembered lyrics and haven't
+ *  been asked: for plain lyrics, those that can have timing; for synced lyrics with no Chinese
+ *  translation, when [translate] is on, those that carry translations. Empty: keep them as they are.
+ */
+internal fun CacheEntry.Found.worthAsking(sources: List<LyricsSourceId>, translate: Boolean): List<LyricsSourceId> {
+    if (lyrics.instrumental) return emptyList()
+    val asked = asked()
+    return when {
+        !lyrics.synced -> sources.filter { !it.plainOnly && it !in asked }
+        translate && !LyricsResolver.hasChineseTranslation(lyrics) -> sources.filter { it.translations && it !in asked }
+        else -> emptyList()
+    }
 }
 
 /**
@@ -118,10 +152,10 @@ internal class LyricsCache(private val dir: File) {
     private fun encode(e: CacheEntry): JSONObject = JSONObject().apply {
         put("v", VERSION)
         put("savedAt", e.savedAt)
+        put("tried", JSONArray().apply { for (id in e.tried) put(id.key) })
         when (e) {
             is CacheEntry.NotFound -> {
                 put("status", "notfound")
-                put("neteaseTried", e.neteaseTried)
                 put("partial", e.partial)
             }
             is CacheEntry.Found -> {
@@ -146,8 +180,16 @@ internal class LyricsCache(private val dir: File) {
     private fun decode(o: JSONObject): CacheEntry? {
         if (o.optInt("v") != VERSION) return null
         val savedAt = o.optLong("savedAt", 0)
+        val tried = o.optJSONArray("tried")?.let { arr ->
+            (0 until arr.length()).mapNotNullTo(HashSet()) { i -> LyricsSourceId.entries.firstOrNull { it.key == arr.optString(i) } }
+        }
         return when (o.optString("status")) {
-            "notfound" -> CacheEntry.NotFound(o.optBoolean("neteaseTried"), o.optBoolean("partial"), savedAt)
+            //Saved before the source list: LRCLIB always, NetEase when it was on
+            "notfound" -> CacheEntry.NotFound(
+                tried ?: if (o.optBoolean("neteaseTried")) setOf(LyricsSourceId.Lrclib, LyricsSourceId.Netease) else setOf(LyricsSourceId.Lrclib),
+                o.optBoolean("partial"),
+                savedAt,
+            )
             "found" -> {
                 val arr = o.getJSONArray("lines")
                 val lines = ArrayList<LyricLine>(arr.length())
@@ -160,6 +202,8 @@ internal class LyricsCache(private val dir: File) {
                     o.optString("source"),
                     o.optString("id"),
                     savedAt,
+                    //Saved before the source list: only the source it came from is known to have been asked
+                    tried ?: listOfNotNull(sourceIdOf(o.optString("source"))).toSet(),
                 )
             }
             else -> null
@@ -168,6 +212,16 @@ internal class LyricsCache(private val dir: File) {
 
     companion object {
         private const val TAG = "SpindleLyrics"
+
+        /** The source a [CacheEntry.Found.source] name came from */
+        fun sourceIdOf(name: String): LyricsSourceId? = when (name) {
+            LrclibProvider.NAME -> LyricsSourceId.Lrclib
+            NeteaseProvider.NAME -> LyricsSourceId.Netease
+            QQMusicProvider.NAME -> LyricsSourceId.QQMusic
+            KugouProvider.NAME -> LyricsSourceId.Kugou
+            LyricsOvhProvider.NAME -> LyricsSourceId.LyricsOvh
+            else -> null
+        }
         /** 2: LRCLIB answers are now swapped for NetEase ones with translations; drop older entries */
         private const val VERSION = 2
         const val MEMORY_ENTRIES = 50

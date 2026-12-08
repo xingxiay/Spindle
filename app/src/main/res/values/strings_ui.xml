@@ -59,11 +59,7 @@
 
     <!-- Settings -->
     <string name="ui_settings_title">Settings</string>
-    <string name="ui_section_surfaces">Notification &amp; widget</string>
-    <string name="ui_section_turntable">Turntable</string>
-    <string name="ui_section_players">Players</string>
     <string name="ui_section_access">Access</string>
-    <string name="ui_section_about">About</string>
     <string name="ui_pin_title">Pinned now-playing card</string>
     <string name="ui_pin_desc">Keep a vinyl card in the notification shade</string>
     <string name="ui_notifications_blocked">Notifications are turned off for Spindle, so the card can\'t be shown.</string>
@@ -105,10 +101,13 @@
     <string name="ui_access_off">Off: Spindle can\'t see what\'s playing</string>
     <string name="ui_access_open">Open settings</string>
     <string name="ui_access_reconnect">Reconnect</string>
+    <string name="ui_reconnect_working">Reconnecting…</string>
+    <string name="ui_reconnect_done">Reconnected</string>
+    <string name="ui_reconnect_failed">Couldn’t reconnect: the system didn’t respond. Turn Spindle’s notification access off and on again in Settings.</string>
+    <string name="ui_reconnect_no_access">Notification access is off. Turn it on in Settings first.</string>
     <string name="ui_version">Version %1$s</string>
 
     <!-- Looks (skins) -->
-    <string name="ui_section_look">Look</string>
     <string name="ui_theme_mode_title">Light or dark</string>
     <string name="ui_theme_mode_desc">For the Album theme</string>
     <string name="ui_skin_album">Album</string>
@@ -131,12 +130,9 @@
     <string name="ui_cover_large">Full</string>
 
     <!-- Lyrics -->
-    <string name="ui_section_lyrics">Lyrics</string>
     <string name="ui_lyrics_title">Show lyrics</string>
     <string name="ui_lyrics_desc">Find synced lyrics for the song that\'s playing</string>
-    <string name="ui_lyrics_netease_title">Use NetEase Cloud Music</string>
-    <string name="ui_lyrics_netease_desc">Better for Chinese songs</string>
-    <string name="ui_lyrics_privacy">To find lyrics, the song title and artist are sent to LRCLIB, and to NetEase Cloud Music when it\'s on.</string>
+    <string name="ui_lyrics_privacy">To find lyrics, the song title and artist are sent to the lyrics sources that are on (LRCLIB, NetEase Cloud Music).</string>
     <string name="ui_cd_lyrics_show">Show lyrics</string>
     <string name="ui_cd_lyrics_hide">Hide lyrics</string>
     <string name="ui_cd_back_to_record">Back to the record</string>
@@ -149,6 +145,9 @@
     <string name="ui_lyrics_not_found_body">Searched %1$s.</string>
     <string name="ui_lyrics_source_lrclib" translatable="false">LRCLIB</string>
     <string name="ui_lyrics_source_netease">NetEase Cloud Music</string>
+    <string name="ui_lyrics_source_qqmusic">QQ Music</string>
+    <string name="ui_lyrics_source_kugou">Kugou</string>
+    <string name="ui_lyrics_source_lyricsovh" translatable="false">lyrics.ovh</string>
     <string name="ui_lyrics_sources_both">%1$s and %2$s</string>
     <string name="ui_lyrics_offline_title">You\'re offline</string>
     <string name="ui_lyrics_offline_body">Lyrics need an internet connection. Try again once you\'re back online.</string>
@@ -175,6 +174,8 @@
     <string name="ui_widget_added">Added to your home screen</string>
     <string name="ui_widget_manual_title">Add it from your home screen</string>
     <string name="ui_widget_manual_unsupported">Your launcher doesn\'t let apps add widgets directly. By hand it takes a few seconds:</string>
+    <string name="ui_widget_manual_refused">Your launcher turned the request down. By hand it takes a few seconds:</string>
+    <string name="ui_widget_manual_refused_coloros">ColorOS only lets system and whitelisted apps add widgets directly, and no setting changes that. By hand it takes a few seconds:</string>
     <string name="ui_widget_manual_no_response">Your launcher didn\'t respond, so add it by hand:</string>
     <string name="ui_widget_manual_returned">Not on your home screen yet? Add it by hand:</string>
     <string name="ui_widget_step_1">Long-press an empty spot on your home screen</string>
@@ -206,4 +207,47 @@
     <string name="ui_effects_smooth">Smooth</string>
     <string name="ui_effects_auto_smooth">Auto: Smooth on this device (Android 12 or older)</string>
     <string name="ui_effects_auto_quality">Auto: Quality on this device</string>
+
+    <!-- Settings: home page, search and categories -->
+    <string name="ui_cat_look">Look</string>
+    <string name="ui_cat_turntable">Turntable</string>
+    <string name="ui_cat_lyrics">Lyrics &amp; translation</string>
+    <string name="ui_cat_floating">Floating lyrics</string>
+    <string name="ui_cat_surfaces">Notification &amp; widgets</string>
+    <string name="ui_cat_players">Players</string>
+    <string name="ui_cat_system">System &amp; access</string>
+    <string name="ui_cat_about">About</string>
+    <string name="ui_cd_back">Back</string>
+    <string name="ui_search_hint">Search settings</string>
+    <string name="ui_cd_clear_search">Clear search</string>
+    <string name="ui_search_empty">No settings match “%1$s”</string>
+    <string name="ui_summary_on">On</string>
+    <string name="ui_summary_off">Off</string>
+    <string name="ui_summary_locked">Locked</string>
+    <string name="ui_summary_no_translation">No translation</string>
+    <string name="ui_summary_hans">Simplified Chinese</string>
+    <string name="ui_summary_hant">Traditional Chinese</string>
+    <string name="ui_summary_card_on">Now-playing card on</string>
+    <string name="ui_summary_card_off">Now-playing card off</string>
+    <string name="ui_summary_none_hidden">No apps hidden</string>
+    <string name="ui_summary_hidden">%1$d hidden</string>
+    <string name="ui_lyrics_sources_title">Lyrics sources</string>
+    <string name="ui_lyrics_sources_desc">Asked from the top down; synced lyrics win over plain ones. Drag a source by its handle, or long-press it, to change the order. At least one stays on.</string>
+    <string name="ui_source_lrclib_desc">Open, crowd-sourced synced lyrics</string>
+    <string name="ui_source_netease_desc">Better for Chinese songs, with translations</string>
+    <string name="ui_source_chinese_translation_desc">Has Chinese translations</string>
+    <string name="ui_source_lyricsovh_desc">Plain lyrics only (not synced), mostly English songs; a last resort</string>
+    <string name="ui_source_unofficial">Unofficial API, may stop working</string>
+    <string name="ui_cd_drag_handle">Drag to reorder</string>
+    <string name="ui_move_up">Move up</string>
+    <string name="ui_move_down">Move down</string>
+    <string name="ui_section_translation">Translation</string>
+    <string name="ui_translate_title">Translate into Chinese</string>
+    <string name="ui_translate_desc">A Chinese line under each lyric. Songs already in Chinese aren\'t translated</string>
+    <string name="ui_script_title">Simplified or Traditional</string>
+    <string name="ui_script_hans">Simplified</string>
+    <string name="ui_script_hant">Traditional</string>
+    <string name="ui_translate_hint">NetEase Cloud Music\'s own translation is used when a song has one (converted for Traditional). Otherwise Google translates, and is sent the lyric lines only.</string>
+    <string name="ui_section_stage">Full-screen mode</string>
+    <string name="ui_section_screen">Screen &amp; feedback</string>
 </resources>

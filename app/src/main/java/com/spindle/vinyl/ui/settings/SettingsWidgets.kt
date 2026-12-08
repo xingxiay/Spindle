@@ -87,9 +87,9 @@ internal fun Divider() {
 }
 
 @Composable
-internal fun RowLabel(icon: ImageVector, title: String, subtitle: String?) {
+internal fun RowLabel(icon: ImageVector, title: String, subtitle: String?, modifier: Modifier = Modifier) {
     val ambient = LocalAmbient.current
-    Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, null, tint = ambient.content, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
@@ -107,12 +107,13 @@ internal fun SwitchRow(
     checked: Boolean,
     haptics: Haptics,
     enabled: Boolean = true,
+    modifier: Modifier = Modifier,
     onChange: (Boolean) -> Unit,
 ) {
     val ambient = LocalAmbient.current
     val fade by animateFloatAsState(if (enabled) 1f else 0.4f, label = "rowEnabled")
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .clip(RoundedCornerShape(14.dp))
@@ -128,18 +129,20 @@ internal fun SwitchRow(
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = ambient.contentVariant)
         }
         Spacer(Modifier.width(12.dp))
-        Switch(
-            checked = checked,
-            onCheckedChange = null,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = ambient.onAccent,
-                checkedTrackColor = ambient.accent,
-                uncheckedThumbColor = ambient.content.copy(alpha = 0.7f),
-                uncheckedTrackColor = ambient.content.copy(alpha = 0.1f),
-                uncheckedBorderColor = ambient.content.copy(alpha = 0.3f),
-            ),
-        )
+        Switch(checked = checked, onCheckedChange = null, colors = switchColors())
     }
+}
+
+/** A switch in the ambient colours */
+@Composable
+internal fun switchColors() = LocalAmbient.current.let { ambient ->
+    SwitchDefaults.colors(
+        checkedThumbColor = ambient.onAccent,
+        checkedTrackColor = ambient.accent,
+        uncheckedThumbColor = ambient.content.copy(alpha = 0.7f),
+        uncheckedTrackColor = ambient.content.copy(alpha = 0.1f),
+        uncheckedBorderColor = ambient.content.copy(alpha = 0.3f),
+    )
 }
 
 @Composable

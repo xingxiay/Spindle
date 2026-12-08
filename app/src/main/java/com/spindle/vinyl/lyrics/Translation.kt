@@ -5,78 +5,6 @@ import java.io.IOException
 import java.net.URLEncoder
 import java.util.Locale
 
-/**
- *  The languages lyrics can be translated into, as stored in settings: [OFF], [SYSTEM] (follow the
- *  device language) or a BCP-47 tag from [choices].
- */
-object TranslationLanguages {
-    const val OFF = "off"
-    const val SYSTEM = "system"
-    const val DEFAULT = "zh-Hans"
-
-    /** The picker's languages (BCP-47 tag to the language's name in itself) */
-    val choices: List<Pair<String, String>> = listOf(
-        "zh-Hans" to "简体中文",
-        "zh-Hant" to "繁體中文",
-        "en" to "English",
-        "ja" to "日本語",
-        "ko" to "한국어",
-        "ms" to "Bahasa Melayu",
-        "id" to "Bahasa Indonesia",
-        "th" to "ไทย",
-        "vi" to "Tiếng Việt",
-        "es" to "Español",
-        "fr" to "Français",
-        "de" to "Deutsch",
-    )
-
-    /** The language to translate into for the setting [value] (a tag), or null for none. */
-    fun resolve(value: String, system: Locale): String? = when (value) {
-        OFF -> null
-        SYSTEM -> fromLocale(system)
-        else -> value.ifBlank { DEFAULT }
-    }
-
-    /** The tag for a device language: Chinese by script (or region), others by language alone. */
-    fun fromLocale(locale: Locale): String? {
-        val lang = locale.language.lowercase(Locale.ROOT)
-        if (lang.isEmpty() || lang == "und") return null
-        return when (lang) {
-            "zh" -> {
-                val hant = locale.script.equals("Hant", ignoreCase = true) ||
-                    (locale.script.isEmpty() && locale.country.uppercase(Locale.ROOT) in TRADITIONAL_REGIONS)
-                if (hant) "zh-Hant" else "zh-Hans"
-            }
-            "in" -> "id"
-            "iw" -> "he"
-            "ji" -> "yi"
-            else -> lang
-        }
-    }
-
-    /** [tag]'s name in its own language: "日本語" for "ja". */
-    fun nativeName(tag: String): String {
-        choices.firstOrNull { it.first == tag }?.let { return it.second }
-        val l = Locale.forLanguageTag(tag)
-        return l.getDisplayName(l).replaceFirstChar { it.titlecase(l) }.ifBlank { tag }
-    }
-
-    /** Google Translate's code for [tag] */
-    fun googleCode(tag: String): String = when (tag) {
-        "zh-Hans" -> "zh-CN"
-        "zh-Hant" -> "zh-TW"
-        else -> when (val base = tag.substringBefore('-').lowercase(Locale.ROOT)) {
-            "he" -> "iw"
-            "jv" -> "jw"
-            "fil" -> "tl"
-            "nb" -> "no"
-            else -> base
-        }
-    }
-
-    private val TRADITIONAL_REGIONS = setOf("TW", "HK", "MO")
-}
-
 /** What to do about translations for one song's lyrics. */
 internal sealed interface TranslationPlan {
     /** Show none */
@@ -98,6 +26,8 @@ internal sealed interface TranslationPlan {
 
 /**
  *  Which lines get translated, from what, and when not to bother. Pure Kotlin, unit-tested.
+ *  Settings only ever ask for Chinese ("zh-Hans" or "zh-Hant", see Settings.translationTarget);
+ *  other targets still work, as the tests show.
  *
  *  Into Simplified Chinese, NetEase's human translation is kept when the song has one. Into
  *  Traditional Chinese, that human translation is converted (zh-CN → zh-TW) rather than the
@@ -123,7 +53,7 @@ internal object TranslationRules {
             if (alreadyIn(lines.map { it.text }, target)) return TranslationPlan.None
             TranslationPlan.Machine(
                 lines.map { l -> clean(l.text).takeIf(::translatable) },
-                from = "auto", to = TranslationLanguages.googleCode(target), detect = true,
+                from = "auto", to = googleCode(target), detect = true,
             )
         }
         return if (plan.sources.all { it == null }) TranslationPlan.None else plan
@@ -183,10 +113,23 @@ internal object TranslationRules {
         return t.isEmpty() || t == TextMatch.compact(line)
     }
 
+    /** Google Translate's code for a language [tag] */
+    fun googleCode(tag: String): String = when (tag) {
+        "zh-Hans" -> "zh-CN"
+        "zh-Hant" -> "zh-TW"
+        else -> when (val base = tag.substringBefore('-').lowercase(Locale.ROOT)) {
+            "he" -> "iw"
+            "jv" -> "jw"
+            "fil" -> "tl"
+            "nb" -> "no"
+            else -> base
+        }
+    }
+
     /** The translator's detected source language is the [target] language (a tag) itself. */
     fun sameLanguage(detected: String?, target: String): Boolean {
         if (detected.isNullOrBlank()) return false
-        return base(detected) == base(TranslationLanguages.googleCode(target))
+        return base(detected) == base(googleCode(target))
     }
 
     private fun base(code: String): String = when (val b = code.substringBefore('-').lowercase(Locale.ROOT)) {
