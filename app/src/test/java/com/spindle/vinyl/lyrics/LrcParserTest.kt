@@ -1,6 +1,7 @@
 package com.spindle.vinyl.lyrics
 
 import com.spindle.vinyl.core.LyricLine
+import com.spindle.vinyl.core.Lyrics
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -136,5 +137,17 @@ class LrcParserTest {
         //At 0:00 over the credits: a header
         val header = LrcParser.stripCredits(LrcParser.parse("[00:00.00]孤勇者\n[00:00.50]作词 : 唐恬\n[00:22.29]都是勇敢的"), "孤勇者", "陈奕迅")
         assertEquals(listOf("都是勇敢的"), header.lines.map { it.text })
+    }
+
+    @Test
+    fun trailingCreditAtTheLastLinesTimeLeavesTheLastLineHighlighted() {
+        //A credit sharing the last line's timestamp: a gap there would win the highlight from it
+        val same = LrcParser.stripCredits(LrcParser.parse("[00:01.00]line one\n[00:02.00]line two\n[00:03.00]line three\n[00:03.00]作曲 : someone"))
+        assertEquals(listOf("line one", "line two", "line three"), same.lines.map { it.text })
+        assertEquals(2, Lyrics("k", synced = true, lines = same.lines, source = "test").lineIndexAt(3_500))
+        //A later credit still ends the last line's highlight
+        val later = LrcParser.stripCredits(LrcParser.parse("[00:01.00]line one\n[00:02.00]line two\n[00:03.00]line three\n[00:05.00]作曲 : someone"))
+        assertEquals(listOf(1_000L, 2_000L, 3_000L, 5_000L), later.lines.map { it.timeMs })
+        assertEquals("", later.lines.last().text)
     }
 }

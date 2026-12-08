@@ -82,6 +82,12 @@ object VinylArt {
         override fun sizeOf(key: String, value: Bitmap) = value.allocationByteCount
     }
 
+    /** Lets go of the rendered records (up to 14 MB) while the app is out of sight; they are drawn again when asked for. */
+    fun trimMemory() {
+        cache.evictAll()
+        artCache.evictAll()
+    }
+
     /** A centred record filling [sizePx] square (with room for its shadow). */
     fun disc(art: Bitmap?, artKey: String, palette: ArtPalette?, style: DiscStyle, sizePx: Int, angle: Float): Bitmap =
         cached("disc", art, artKey, palette, style, sizePx, angle) {

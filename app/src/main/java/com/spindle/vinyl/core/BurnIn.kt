@@ -53,6 +53,20 @@ object BurnIn {
     /** Brightness steps in that ramp: a window update each, not a frame-by-frame animation */
     const val DIM_STEPS = 24
 
+    /**
+     *  The system brightness as 0..1 for the dim to start from, or null when it can't be trusted
+     *  (then the dim goes straight to [DIM_BRIGHTNESS]: starting brighter than the screen is would
+     *  flash it). [float]: the system's own 0..1 value ("screen_brightness_float", Android 11+),
+     *  preferred when readable. Else [setting] (SCREEN_BRIGHTNESS) over the device's maximum [max]:
+     *  ColorOS, HyperOS and OriginOS count to 4095 or more, not 255, so without a known maximum, or
+     *  with a setting past it, the number means nothing.
+     */
+    fun systemBrightness(float: Float?, setting: Int?, max: Int?): Float? {
+        if (float != null && float in 0f..1f) return float
+        if (setting == null || setting < 0 || max == null || max <= 0 || setting > max) return null
+        return setting.toFloat() / max
+    }
+
     /** The floating lyrics' words keep this much of their brightness */
     const val FLOATING_TEXT_LEVEL = 0.82f
 

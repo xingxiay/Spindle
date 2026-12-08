@@ -47,6 +47,8 @@ class RecordWidget : GlanceAppWidget() {
 
             val action = b.playAction()
             if (action == null) {
+                //The play branch may have disabled the root on an earlier update: opening the app must work
+                setBoolean(R.id.widget_root, "setEnabled", true)
                 setOnClickPendingIntent(R.id.widget_root, b.openApp())
                 setContentDescription(R.id.widget_root, context.getString(R.string.widget_access_title))
             } else {

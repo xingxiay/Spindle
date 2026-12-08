@@ -76,7 +76,14 @@ internal class LyricsTranslator(
                     return
                 }
                 batch.forEachIndexed { i, s -> r.lines.getOrNull(i)?.let { found[s] = it } }
-                done += batch
+                if (r.complete) {
+                    done += batch
+                } else {
+                    //Some lines went unanswered: never store this as finished, ask for those again later
+                    log("${translator.name} translation incomplete")
+                    done += batch.filter { it in found }
+                    failed = true
+                }
                 show(shown(lines, plan, found))
             }
             if (!failed) {

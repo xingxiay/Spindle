@@ -101,7 +101,9 @@ internal sealed interface TranslationPlan {
  *
  *  Into Simplified Chinese, NetEase's human translation is kept when the song has one. Into
  *  Traditional Chinese, that human translation is converted (zh-CN → zh-TW) rather than the
- *  original translated afresh. Anything else is a machine translation of the original lines.
+ *  original translated afresh. Anything else is a machine translation of the original lines — so is
+ *  a song whose own translations aren't Chinese (a bilingual LRC's romaji or English line), which
+ *  the machine translation then replaces.
  *  Lines without letters (gaps, ♪, "...") are never sent; a song whose script already says it is in
  *  the target language (kana for Japanese, hangul for Korean, Han for Chinese, Thai) isn't either.
  */
@@ -109,7 +111,8 @@ internal object TranslationRules {
 
     fun plan(lines: List<LyricLine>, target: String?): TranslationPlan {
         if (target == null || lines.isEmpty()) return TranslationPlan.None
-        val human = lines.any { !it.translation.isNullOrBlank() }
+        //A bilingual LRC's second line may be romaji or English: only Chinese counts as NetEase's human translation
+        val human = hasChineseTranslation(lines)
         if (target == "zh-Hans" && human) return TranslationPlan.Human
         val plan = if (target == "zh-Hant" && human) {
             TranslationPlan.Machine(
@@ -124,6 +127,35 @@ internal object TranslationRules {
             )
         }
         return if (plan.sources.all { it == null }) TranslationPlan.None else plan
+    }
+
+    /**
+     *  The lines' own translations are Chinese: most of those there are pass [isChinese]. A folded
+     *  romaji or English line is the source's, but no Chinese translation to keep or convert.
+     */
+    fun hasChineseTranslation(lines: List<LyricLine>): Boolean {
+        var n = 0
+        var zh = 0
+        for (l in lines) {
+            val t = l.translation
+            if (t.isNullOrBlank()) continue
+            n++
+            if (isChinese(t)) zh++
+        }
+        return zh > 0 && zh * 2 >= n
+    }
+
+    /** Chinese script: Han characters, and no kana or hangul (which make it Japanese or Korean). */
+    fun isChinese(text: String): Boolean {
+        var han = false
+        for (ch in text) {
+            when (Character.UnicodeScript.of(ch.code)) {
+                Character.UnicodeScript.HIRAGANA, Character.UnicodeScript.KATAKANA, Character.UnicodeScript.HANGUL -> return false
+                Character.UnicodeScript.HAN -> han = true
+                else -> {}
+            }
+        }
+        return han
     }
 
     /** [lines] with the translations in [found] (source text → translation) filled in by [plan]. */
@@ -246,7 +278,11 @@ internal interface Translator {
     suspend fun translate(texts: List<String>, from: String, to: String): Translated
 }
 
-internal data class Translated(val lines: List<String?>, val detected: String?)
+/**
+ *  [complete]: false when some of the nulls in [lines] weren't really answered (out of requests, or
+ *  a batch that didn't map back and wasn't asked again), so the result mustn't be kept as final.
+ */
+internal data class Translated(val lines: List<String?>, val detected: String?, val complete: Boolean = true)
 
 /**
  *  Google Translate's free web endpoint (translate.googleapis.com, client=gtx): no key, no Google
@@ -265,10 +301,15 @@ internal class GoogleTranslator(
     override suspend fun translate(texts: List<String>, from: String, to: String): Translated {
         var budget = MAX_REQUESTS
         var detected: String? = null
+        var complete = true
         val out = arrayOfNulls<String>(texts.size)
 
         suspend fun ask(start: Int, end: Int) {
-            if (budget <= 0) return
+            if (budget <= 0) {
+                //These lines go unasked: say so, or the caller would keep them as untranslatable
+                complete = false
+                return
+            }
             budget--
             val r = request(texts.subList(start, end), from, to)
             if (detected == null) detected = r.detected
@@ -279,11 +320,21 @@ internal class GoogleTranslator(
                 val mid = (start + end) / 2
                 ask(start, mid)
                 ask(mid, end)
+            } else if (end - start > 1) {
+                //Part of the batch didn't map back: ask each run of those lines again on its own (the
+                //same batch would split the same way). A single line that still has none has none.
+                var i = 0
+                while (i < lines.size) {
+                    if (lines[i] != null) { i++; continue }
+                    val runStart = i
+                    while (i < lines.size && lines[i] == null) i++
+                    ask(start + runStart, start + i)
+                }
             }
         }
 
         if (texts.isNotEmpty()) ask(0, texts.size)
-        return Translated(out.toList(), detected)
+        return Translated(out.toList(), detected, complete)
     }
 
     private suspend fun request(texts: List<String>, from: String, to: String): Translated {

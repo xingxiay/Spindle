@@ -190,5 +190,10 @@ internal class WidgetStore private constructor(private val context: Context) {
             instance ?: synchronized(this) {
                 instance ?: WidgetStore(context.applicationContext).also { instance = it }
             }
+
+        /** Lets go of the decoded art files, if the store was ever made (never makes one: that reads prefs) */
+        fun trimMemory() {
+            instance?.decoded?.evictAll()
+        }
     }
 }

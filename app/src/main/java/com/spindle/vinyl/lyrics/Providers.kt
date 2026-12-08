@@ -145,6 +145,10 @@ internal class LrclibProvider : LyricsProvider {
  *  - GET /api/song/lyric?id=&lv=1&tv=1 → lrc.lyric, tlyric.lyric (translation), pureMusic / nolyric (instrumental), uncollected
  *  - GET /api/cloudsearch/pc?s=&type=100&limit=1 → result.artists[] {name, alias[], trans}: maps a
  *    romanised name to the artist ("Kenshi Yonezu" → 米津玄師), asked only when that's all that's missing
+ *
+ *  A search that fails is skipped and the others still count; a lyric request that fails moves on to
+ *  the next match. The lookup fails when no search got an answer, when lyrics were found but couldn't
+ *  be loaded, or at once when offline.
  */
 internal class NeteaseProvider : LyricsProvider {
     override val name = "NetEase Cloud Music"
@@ -157,11 +161,25 @@ internal class NeteaseProvider : LyricsProvider {
             for (alt in query.titles.drop(1).take(2)) add(if (query.artist.isNotEmpty()) "$alt ${query.artist}" else alt)
         }.distinct()
         var ranked: List<Scored<Long>> = emptyList()
+        var answered = false
+        var error: IOException? = null
         for (s in searches) {
-            search(s).forEach { if (idOf(it.payload) !in exclude) found.putIfAbsent(it.payload, it) }
+            //One failed search mustn't throw away what the others found (as with LRCLIB)
+            val songs = try {
+                search(s)
+            } catch (e: IOException) {
+                //No connection: the other searches won't fare better
+                if (Http.isOffline(e)) throw e
+                Log.w(TAG, "NetEase search failed, trying the next: $e")
+                error = e
+                continue
+            }
+            answered = true
+            songs.forEach { if (idOf(it.payload) !in exclude) found.putIfAbsent(it.payload, it) }
             ranked = Matcher.rank(query, rawTitle, durationMs, found.values.toList())
             if (ranked.firstOrNull()?.strong == true) break
         }
+        if (!answered && error != null) throw error
         //"Kenshi Yonezu" never matches "米津玄師" by its letters: ask NetEase who the artist is, then judge again
         if (ranked.firstOrNull()?.strong != true && Matcher.romanised(query.artists) &&
             found.values.any { c -> c.artists.any { TextMatch.hasCjk(it) } }
@@ -169,12 +187,22 @@ internal class NeteaseProvider : LyricsProvider {
             val names = originalNames(query.artists)
             if (names.isNotEmpty()) ranked = Matcher.rank(query.copy(artists = query.artists + names), rawTitle, durationMs, found.values.toList())
         }
-        //The best match may have no lyrics on file; give the runner-up one chance
+        //The best match may have no lyrics on file, or fail to load; give the runner-up one chance
+        var lyricError: IOException? = null
         for (match in ranked.take(2)) {
-            val lyrics = lyric(match.candidate.payload) ?: continue
+            val lyrics = try {
+                lyric(match.candidate.payload)
+            } catch (e: IOException) {
+                if (Http.isOffline(e)) throw e
+                Log.w(TAG, "NetEase lyric request failed, trying the next match: $e")
+                lyricError = e
+                null
+            } ?: continue
             val cleaned = finish(lyrics, query)
             if (!cleaned.isEmpty) return ProviderHit(cleaned, name, idOf(match.candidate.payload), match)
         }
+        //Lyrics that couldn't be loaded aren't "none": fail, so this isn't remembered as not found
+        lyricError?.let { throw it }
         return null
     }
 

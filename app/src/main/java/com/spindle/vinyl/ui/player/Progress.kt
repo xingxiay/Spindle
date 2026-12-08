@@ -55,12 +55,16 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.spindle.vinyl.R
 import com.spindle.vinyl.core.NowPlaying
+import com.spindle.vinyl.ui.burnin.LocalBurnIn
 import com.spindle.vinyl.ui.theme.LocalAmbient
 import com.spindle.vinyl.ui.theme.Tabular
 import com.spindle.vinyl.ui.util.Haptics
 import com.spindle.vinyl.ui.util.formatTime
 import kotlinx.coroutines.delay
 import kotlin.math.max
+
+/** How often the elapsed and remaining times may change: twice a second, so none is skipped */
+private const val TEXT_TICK_MS = 500L
 
 /** SystemClock.elapsedRealtime(), refreshed every [intervalMs] while [running]. Read it in draw lambdas. */
 @Composable
@@ -96,6 +100,10 @@ fun SeekBar(
     var widthPx by remember { mutableIntStateOf(0) }
     val tick = if (duration > 0 && widthPx > 0) max(duration / widthPx, 250L) else 250L
     val clock = rememberPlaybackClock(nowPlaying.playback.isPlaying, tick)
+    //The times count in seconds: on a long track the bar's tick (a pixel) is several, so they get their
+    //own clock, while they can be seen (burn-in protection fades them out when idle)
+    val timesShown = LocalBurnIn.current?.chromeHidden != true
+    val textClock = rememberPlaybackClock(nowPlaying.playback.isPlaying && tick > TEXT_TICK_MS && timesShown, TEXT_TICK_MS)
     var dragFraction by remember { mutableStateOf<Float?>(null) }
     val np by rememberUpdatedState(nowPlaying)
     val preview by rememberUpdatedState(scrubPreview)
@@ -104,7 +112,11 @@ fun SeekBar(
     val position: () -> Long = {
         dragFraction?.let { (it * duration).toLong() } ?: preview ?: np.positionAt(clock.value)
     }
-    val seconds by remember(duration) { derivedStateOf { position() / 1000 } }
+    //Whichever clock ticked last: the text's own one only runs when the bar's is too slow for it
+    val textPosition: () -> Long = {
+        dragFraction?.let { (it * duration).toLong() } ?: preview ?: np.positionAt(max(clock.value, textClock.value))
+    }
+    val seconds by remember(duration) { derivedStateOf { textPosition() / 1000 } }
     val thick by animateFloatAsState(if (dragFraction != null || scrubPreview != null) 1f else 0f, spring(stiffness = 500f), label = "thick")
     val shimmer = if (buffering) {
         val t = rememberInfiniteTransition(label = "shimmer")
@@ -131,7 +143,8 @@ fun SeekBar(
                     }
                 }
                 .then(
-                    if (!seekable) Modifier else Modifier.pointerInput(duration, rtl) {
+                    //Another song restarts it too: a drag never carries over into the next song
+                    if (!seekable) Modifier else Modifier.pointerInput(duration, rtl, nowPlaying.track.key) {
                         fun fractionAt(x: Float): Float {
                             val f = (x / size.width).coerceIn(0f, 1f)
                             return if (rtl) 1f - f else f
@@ -140,16 +153,20 @@ fun SeekBar(
                             val down = awaitFirstDown()
                             dragFraction = fractionAt(down.position.x)
                             haptics.threshold()
-                            while (true) {
-                                val e = awaitPointerEvent()
-                                val c = e.changes.firstOrNull { it.id == down.id } ?: break
-                                if (!c.pressed) break
-                                dragFraction = fractionAt(c.position.x)
-                                c.consume()
+                            try {
+                                while (true) {
+                                    val e = awaitPointerEvent()
+                                    val c = e.changes.firstOrNull { it.id == down.id } ?: break
+                                    if (!c.pressed) break
+                                    dragFraction = fractionAt(c.position.x)
+                                    c.consume()
+                                }
+                                dragFraction?.let { onSeek((it * duration).toLong()) }
+                                haptics.confirm()
+                            } finally {
+                                //Also when cancelled (a new song, seeking no longer allowed): don't leave the bar held
+                                dragFraction = null
                             }
-                            dragFraction?.let { onSeek((it * duration).toLong()) }
-                            haptics.confirm()
-                            dragFraction = null
                         }
                     }
                 )

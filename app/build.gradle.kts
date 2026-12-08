@@ -13,8 +13,22 @@ android {
         applicationId = "com.spindle.vinyl"
         minSdk = 29
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.0.2"
+    }
+
+    //The release key and its passwords live outside the repo, in ~/.gradle/gradle.properties
+    //(SPINDLE_RELEASE_*). Without them (a fresh clone) release builds fall back to the debug key,
+    //so they still build and install, but can't update an install signed with the release key.
+    val releaseStore = providers.gradleProperty("SPINDLE_RELEASE_STORE_FILE").orNull
+        ?.let { file(it) }?.takeIf { it.isFile }
+    signingConfigs {
+        if (releaseStore != null) create("release") {
+            storeFile = releaseStore
+            storePassword = providers.gradleProperty("SPINDLE_RELEASE_STORE_PASSWORD").get()
+            keyAlias = providers.gradleProperty("SPINDLE_RELEASE_KEY_ALIAS").get()
+            keyPassword = providers.gradleProperty("SPINDLE_RELEASE_KEY_PASSWORD").get()
+        }
     }
 
     buildTypes {
@@ -22,9 +36,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            //Signed with the debug key so the release build installs for testing;
-            //use your own keystore before publishing
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
         //The release build plus a launch extra that forces an effects level (src/perf DemoMode),
         //for measuring frame rates on a device without touching its settings. Never published.

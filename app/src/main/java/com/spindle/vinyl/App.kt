@@ -5,8 +5,11 @@ import android.util.Log
 import com.spindle.vinyl.floating.FloatingLyrics
 import com.spindle.vinyl.lyrics.LyricsLayer
 import com.spindle.vinyl.media.MediaLayer
+import com.spindle.vinyl.media.SessionTracker
 import com.spindle.vinyl.notify.PinnedNotification
 import com.spindle.vinyl.ui.turntable.releaseDrawingCaches
+import com.spindle.vinyl.widget.VinylArt
+import com.spindle.vinyl.widget.WidgetStore
 import com.spindle.vinyl.widget.WidgetSync
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -31,12 +34,20 @@ class App : Application() {
         FloatingLyrics.start(this, appScope)
     }
 
-    /** The listener keeps the process alive behind other apps: don't keep the turntable's bitmaps (or a hidden lyrics window) there too */
+    /**
+     *  The listener keeps the process alive behind other apps: don't keep the turntable's bitmaps,
+     *  cached album art and rendered widget records (or a hidden lyrics window) there too. At
+     *  UI_HIDDEN, not BACKGROUND: the system binds the listener, so the process may never be ranked
+     *  background. What the notification and widgets still need is simply made again, once.
+     */
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         if (level >= TRIM_MEMORY_UI_HIDDEN) {
             releaseDrawingCaches()
             FloatingLyrics.trimMemory()
+            SessionTracker.trimMemory()
+            VinylArt.trimMemory()
+            WidgetStore.trimMemory()
         }
     }
 

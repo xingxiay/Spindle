@@ -74,6 +74,15 @@ internal class ArtResolver(private val context: Context) {
     /** Source signature → elapsedRealtime of its last transient failure. */
     private val failedAt = LruCache<String, Long>(16)
 
+    /**
+     *  Lets go of the resolved art (up to [ART_CACHE_BYTES]) while the app is out of sight. The art
+     *  on screen stays: the player state still holds its bitmap. [sources] keeps the art keys, so a
+     *  re-sent image is decoded again under the same key and reads as unchanged.
+     */
+    fun trimMemory() {
+        arts.evictAll()
+    }
+
     /** Null when no source yields an image. */
     suspend fun resolve(req: Request): Result? {
         withContext(Dispatchers.IO) { fromMetadata(req) }?.let { return Result(it, Source.METADATA) }
@@ -86,8 +95,9 @@ internal class ArtResolver(private val context: Context) {
             coroutineContext.ensureActive()
             fromBitmap("bmp", b)?.let { return it }
         }
-        // Scope by song, not by the full key: players often add the duration a moment later
-        val scope = req.trackKey.substringBeforeLast('|')
+        // Scope by song: the key is "pkg|title|artist" (no duration), so two songs of one title by
+        // different artists don't share a reused "current cover" URI's art
+        val scope = req.trackKey
         for (u in req.uris) {
             coroutineContext.ensureActive()
             fromUri(u, scope)?.let { return it }

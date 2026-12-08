@@ -1,6 +1,8 @@
 package com.spindle.vinyl.ui.burnin
 
+import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.res.Resources
 import android.os.SystemClock
 import android.provider.Settings as SystemSettings
 import android.view.WindowManager
@@ -228,14 +230,40 @@ private fun setBrightness(activity: Activity, value: Float) {
     activity.window.attributes = lp
 }
 
-/** The brightness the dim starts from: the window's own if set, else the system's (0..1) */
+/**
+ *  The brightness the dim starts from: the window's own if set, else the system's (0..1, see
+ *  [BurnIn.systemBrightness]); when that can't be trusted, the dim's own level, so it never flashes.
+ */
 private fun currentBrightness(activity: Activity): Float {
     val own = activity.window.attributes.screenBrightness
     if (own >= 0f) return own.coerceIn(BurnIn.DIM_BRIGHTNESS, 1f)
-    val system = try {
-        SystemSettings.System.getInt(activity.contentResolver, SystemSettings.System.SCREEN_BRIGHTNESS) / 255f
-    } catch (_: SystemSettings.SettingNotFoundException) {
-        0.5f
+    val resolver = activity.contentResolver
+    //Hidden setting: missing before Android 11, and may be unreadable (SecurityException) on some builds
+    val float = try {
+        SystemSettings.System.getFloat(resolver, SCREEN_BRIGHTNESS_FLOAT)
+    } catch (_: Exception) {
+        null
     }
+    val setting = try {
+        SystemSettings.System.getInt(resolver, SystemSettings.System.SCREEN_BRIGHTNESS)
+    } catch (_: Exception) {
+        null
+    }
+    val system = BurnIn.systemBrightness(float, setting, brightnessSettingMaximum()) ?: return BurnIn.DIM_BRIGHTNESS
     return system.coerceIn(BurnIn.DIM_BRIGHTNESS, 1f)
+}
+
+private const val SCREEN_BRIGHTNESS_FLOAT = "screen_brightness_float"
+
+/** The device's top SCREEN_BRIGHTNESS value (255 on stock Android, 4095 or more on some OEM ROMs), null if unknown */
+@SuppressLint("DiscouragedApi")
+private fun brightnessSettingMaximum(): Int? {
+    val res = Resources.getSystem()
+    val id = res.getIdentifier("config_screenBrightnessSettingMaximum", "integer", "android")
+    if (id == 0) return null
+    return try {
+        res.getInteger(id).takeIf { it > 0 }
+    } catch (_: Resources.NotFoundException) {
+        null
+    }
 }

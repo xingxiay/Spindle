@@ -115,4 +115,23 @@ class BurnInTest {
         assertEquals(204, c and 0xFF)
         assertEquals(0xFF000000.toInt(), BurnIn.dimmed(0xFF000000.toInt()))
     }
+
+    @Test
+    fun systemBrightnessIsReadOnTheDevicesOwnScale() {
+        //The system's float wins when it is readable
+        assertEquals(0.3f, BurnIn.systemBrightness(0.3f, 4000, 4095)!!, 1e-6f)
+        //Stock 0..255
+        assertEquals(0.5f, BurnIn.systemBrightness(null, 51, 102)!!, 1e-6f)
+        assertEquals(1f, BurnIn.systemBrightness(null, 255, 255)!!, 1e-6f)
+        //ColorOS / HyperOS: 0..4095, not 255 — a low setting stays low
+        assertEquals(200f / 4095, BurnIn.systemBrightness(null, 200, 4095)!!, 1e-6f)
+        assertEquals(200f / 4095, BurnIn.systemBrightness(Float.NaN, 200, 4095)!!, 1e-6f)
+        assertEquals(200f / 4095, BurnIn.systemBrightness(-1f, 200, 4095)!!, 1e-6f)
+        //Past the maximum, or with no maximum known: not trusted
+        assertNull(BurnIn.systemBrightness(null, 2000, 255))
+        assertNull(BurnIn.systemBrightness(null, 100, null))
+        assertNull(BurnIn.systemBrightness(null, 100, 0))
+        assertNull(BurnIn.systemBrightness(null, null, 255))
+        assertNull(BurnIn.systemBrightness(null, -1, 255))
+    }
 }

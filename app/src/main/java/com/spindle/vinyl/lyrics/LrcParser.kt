@@ -123,7 +123,8 @@ internal object LrcParser {
         //Keep a trailing gap after the last sung line so its highlight ends
         if (start >= end) return lyrics.copy(lines = emptyList())
         val kept = lines.subList(start, end).toMutableList()
-        if (lyrics.synced && end < lines.size) kept += LyricLine(lines[end].timeMs, "")
+        //Only when strictly later: a gap at the last line's own time would win the highlight from it
+        if (lyrics.synced && end < lines.size && lines[end].timeMs > kept.last().timeMs) kept += LyricLine(lines[end].timeMs, "")
         return lyrics.copy(lines = kept)
     }
 

@@ -39,12 +39,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.spindle.vinyl.ui.glass.glassBorder
 import com.spindle.vinyl.ui.theme.Eyebrow
@@ -186,7 +184,6 @@ fun PillButton(text: String, onClick: () -> Unit) {
 @Composable
 internal fun Segmented(options: List<String>, selected: Int, haptics: Haptics, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
     val ambient = LocalAmbient.current
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
@@ -200,7 +197,8 @@ internal fun Segmented(options: List<String>, selected: Int, haptics: Haptics, m
         val density = LocalDensity.current
         Box(
             Modifier
-                .offset { IntOffset(with(density) { (if (rtl) -x else x).roundToPx() }, 0) }
+                //offset { } mirrors in RTL already (placeRelative): no flip of our own
+                .offset { IntOffset(with(density) { x.roundToPx() }, 0) }
                 .width(segW)
                 .fillMaxHeight()
                 .heightIn(min = 40.dp)

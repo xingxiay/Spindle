@@ -54,8 +54,9 @@ import java.io.File
  *  **Sources.** LRCLIB first, then NetEase — except for songs with Chinese, Japanese or Korean in
  *  the title or artist, where NetEase goes first (it has better-curated, simplified-Chinese lyrics
  *  and translations for them). Synced lyrics beat plain ones from either source. When LRCLIB's
- *  synced lyrics have no translation, NetEase is asked as well and its version is taken if it is a
- *  sure match with translated lines (LRCLIB never has translations). See [Matcher] for
+ *  synced lyrics have no Chinese translation (a bilingual LRC's romaji or English line isn't one),
+ *  NetEase is asked as well, unless it already was for this lookup, and its version is taken if it
+ *  is a sure match with translated lines. See [Matcher] for
  *  how a search result is judged to be the same song, and [LrcParser] for line conventions
  *  (empty-text lines are gaps; credit lines are removed; translations come from NetEase only).
  */
@@ -232,7 +233,10 @@ object LyricsLayer {
             var answered = false
             //One per source that failed: whether it was for lack of a connection
             val errors = ArrayList<Boolean>()
+            //NetEase has had its say on this song (CJK songs ask it first): don't ask it again for a translation
+            var neteaseAsked = false
             for (provider in providers) {
+                if (provider === netease) neteaseAsked = true
                 val hit = try {
                     withTimeout(PROVIDER_TIMEOUT_MS) { provider.find(query, track.title, track.durationMs, exclude) }
                 } catch (e: TimeoutCancellationException) {
@@ -254,7 +258,7 @@ object LyricsLayer {
                 val adjusted = if (hit.match.timingUnreliable && hit.lyrics.synced) hit.copy(lyrics = unsync(hit.lyrics)) else hit
                 //Synced (or a clear "instrumental") is as good as it gets; plain text: see if the next source has timing
                 if (adjusted.lyrics.synced || adjusted.lyrics.instrumental) {
-                    val translated = if (provider !== netease && useNetease && adjusted.lyrics.synced && !adjusted.lyrics.translated()) {
+                    val translated = if (provider !== netease && !neteaseAsked && useNetease && adjusted.lyrics.synced && !adjusted.lyrics.translated()) {
                         translatedVersion(query, track, exclude)
                     } else null
                     val pick = translated ?: adjusted
@@ -289,10 +293,13 @@ object LyricsLayer {
             return hit.takeIf { it.match.strong && it.lyrics.synced && it.lyrics.translated() }
         }
 
-        /** A translation under at least a third of the sung lines: worth preferring for it. */
+        /**
+         *  A Chinese translation under at least a third of the sung lines: worth preferring for it. A
+         *  bilingual LRC's romaji or English line doesn't count, so NetEase is still asked for its own.
+         */
         private fun ParsedLyrics.translated(): Boolean {
             val sung = lines.count { it.text.isNotBlank() }
-            return sung > 0 && lines.count { !it.translation.isNullOrBlank() } * 3 >= sung
+            return sung > 0 && lines.count { l -> l.translation?.let(TranslationRules::isChinese) == true } * 3 >= sung
         }
 
         /** The match's length differs too much for its timing to fit this recording: keep the words only. */

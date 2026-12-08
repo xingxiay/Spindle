@@ -25,17 +25,28 @@ internal class NotificationArtStore {
     /** Stores (or forgets) the notification; returns true if it is a media notification with an icon. */
     fun put(sbn: StatusBarNotification): Boolean {
         val n = sbn.notification ?: return false
-        val extras = n.extras
-        val token = BundleCompat.getParcelable(extras, Notification.EXTRA_MEDIA_SESSION, MediaSession.Token::class.java)
-        val isMedia = token != null || n.category == Notification.CATEGORY_TRANSPORT ||
-            extras.getString(Notification.EXTRA_TEMPLATE)?.contains("MediaStyle") == true
-        val icon = n.getLargeIcon()
-        if (!isMedia || icon == null) {
+        //Another app's extras are unparcelled here: one with a class we can't load throws
+        //(BadParcelableException on Android 10-12). Skip that notification rather than crash.
+        val read = try {
+            val extras = n.extras
+            val token = BundleCompat.getParcelable(extras, Notification.EXTRA_MEDIA_SESSION, MediaSession.Token::class.java)
+            val isMedia = token != null || n.category == Notification.CATEGORY_TRANSPORT ||
+                extras.getString(Notification.EXTRA_TEMPLATE)?.contains("MediaStyle") == true
+            val icon = n.getLargeIcon()
+            if (!isMedia || icon == null) {
+                null
+            } else {
+                val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim()?.takeIf { it.isNotEmpty() }
+                Record(sbn.packageName, token, icon, title, sbn.postTime)
+            }
+        } catch (_: RuntimeException) {
+            null
+        }
+        if (read == null) {
             byKey.remove(sbn.key)
             return false
         }
-        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim()?.takeIf { it.isNotEmpty() }
-        byKey[sbn.key] = Record(sbn.packageName, token, icon, title, sbn.postTime)
+        byKey[sbn.key] = read
         return true
     }
 

@@ -32,7 +32,16 @@ gradlew assembleRelease     # 输出 app/build/outputs/apk/release/app-release.a
 gradlew testDebugUnitTest   # 单元测试
 ```
 
-目前正式版用 debug key 签名，只适合自己安装测试。要发给别人之前，先换成自己的 keystore。
+正式版用 release key 签名。keystore 和密码不在 repo 里，放在 `~/.gradle/gradle.properties`：
+
+```
+SPINDLE_RELEASE_STORE_FILE=C:/path/to/spindle-release.jks
+SPINDLE_RELEASE_STORE_PASSWORD=...
+SPINDLE_RELEASE_KEY_ALIAS=spindle
+SPINDLE_RELEASE_KEY_PASSWORD=...
+```
+
+没有这些设置时（例如刚 clone 下来），正式版会改用 debug key 签名，一样能编译和安装，但不能覆盖安装用 release key 签名的版本。
 
 ## 代码结构
 

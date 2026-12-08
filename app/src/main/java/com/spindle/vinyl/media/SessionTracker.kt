@@ -138,6 +138,11 @@ internal object SessionTracker {
         artResolver = ArtResolver(appContext)
     }
 
+    /** Lets go of cached album art (see [ArtResolver.trimMemory]); the art showing stays. */
+    fun trimMemory() {
+        if (::artResolver.isInitialized) artResolver.trimMemory()
+    }
+
     // ---- Listener lifecycle -------------------------------------------------------------------
 
     /**

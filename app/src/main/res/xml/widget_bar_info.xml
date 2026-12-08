@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Spindle bar widget: a 4x1 strip with a small spinning disc, the song and the controls. -->
+<!-- Not narrower than 250dp: the padding, disc and controls alone take 226dp (widget_bar.xml,
+     widget_part_controls.xml), which leaves the title next to nothing below that. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_bar_description"
     android:initialLayout="@layout/widget_initial"
     android:minWidth="250dp"
     android:minHeight="40dp"
-    android:minResizeWidth="180dp"
+    android:minResizeWidth="250dp"
     android:minResizeHeight="40dp"
     android:previewImage="@drawable/widget_preview_bar"
     android:previewLayout="@layout/widget_preview_bar"
