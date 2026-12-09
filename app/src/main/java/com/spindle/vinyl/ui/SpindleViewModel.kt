@@ -12,6 +12,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.spindle.vinyl.core.BackgroundAccess
 import com.spindle.vinyl.core.ListenerAccess
 import com.spindle.vinyl.core.PlayerCommands
 import com.spindle.vinyl.core.PlayerHub
@@ -57,6 +58,10 @@ class SpindleViewModel(app: Application) : AndroidViewModel(app) {
     private val _overlay = MutableStateFlow(OverlayPermission.isGranted(app))
     /** "Display over other apps" is allowed, which the floating lyrics need */
     val overlayAllowed: StateFlow<Boolean> = _overlay.asStateFlow()
+
+    private val _battery = MutableStateFlow(BackgroundAccess.ignoringBatteryOptimizations(app))
+    /** Battery optimisation leaves Spindle alone */
+    val batteryUnrestricted: StateFlow<Boolean> = _battery.asStateFlow()
 
     private val _musicApps = MutableStateFlow<List<MusicApp>>(emptyList())
     val musicApps: StateFlow<List<MusicApp>> = _musicApps.asStateFlow()
@@ -145,8 +150,12 @@ class SpindleViewModel(app: Application) : AndroidViewModel(app) {
         if (granted) ListenerAccess.requestRebind(ctx)
         _notifications.value = notificationsAllowed()
         _overlay.value = OverlayPermission.isGranted(ctx)
+        _battery.value = BackgroundAccess.ignoringBatteryOptimizations(ctx)
         loadMusicApps()
     }
+
+    /** The first-run guide's last button: the player from now on. */
+    fun finishOnboarding() = update { it.copy(onboardingDone = true) }
 
     fun onNotificationPermissionResult() {
         _notifications.value = notificationsAllowed()

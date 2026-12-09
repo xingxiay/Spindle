@@ -54,7 +54,7 @@
     <string name="ui_help_title">开关是灰色的？</string>
     <string name="ui_help_body">对于非应用商店安装的应用，Android 会限制此设置。打开“应用信息”，点右上角 ⋮ → “允许受限制的设置”，然后重试。</string>
     <string name="ui_help_action">打开应用信息</string>
-    <string name="ui_privacy">Spindle 只读取媒体会话（正在播放的内容），绝不读取你的消息。所有数据都不会离开你的设备。</string>
+    <string name="ui_privacy">Spindle 只读取媒体会话（正在播放的内容），绝不读取你的消息。查找歌词时，只会把歌名、歌手和时长发给你开启的歌词来源。</string>
 
     <!-- 设置 -->
     <string name="ui_settings_title">设置</string>
@@ -246,4 +246,48 @@
     <string name="ui_translate_hint">歌曲有网易云音乐自带的翻译时优先使用（繁体会先转换）；否则由 Google 机器翻译，只会发送歌词文字。</string>
     <string name="ui_section_stage">全屏模式</string>
     <string name="ui_section_screen">屏幕与反馈</string>
+    <!-- First-run guide, page by page -->
+    <string name="ui_onboarding_next">下一步</string>
+    <string name="ui_onboarding_back">上一步</string>
+    <string name="ui_onboarding_start">开始使用</string>
+    <string name="ui_onboarding_need_access">开启通知使用权后才能继续</string>
+    <string name="ui_onboarding_progress">第 %1$d 步，共 %2$d 步</string>
+    <string name="ui_feature_vinyl_title">跟着任何播放器转动</string>
+    <string name="ui_feature_vinyl_body">QQ 音乐、网易云、酷狗、Spotify、YouTube Music 等正在播放的歌曲，都会变成一张转动的黑胶。可以播放、切歌，拖动唱片就能快进或倒退。</string>
+    <string name="ui_feature_lyrics_title">同步歌词与中文翻译</string>
+    <string name="ui_feature_lyrics_body">从多个歌词来源自动查找，来源顺序可以自己排；外文歌可以显示简体或繁体中文翻译。</string>
+    <string name="ui_feature_floating_title">悬浮歌词</string>
+    <string name="ui_feature_floating_body">在其他应用上方显示正在唱的那一句，也能从快捷设置一键开关。</string>
+    <string name="ui_feature_surfaces_title">通知栏、小组件和全屏</string>
+    <string name="ui_feature_surfaces_body">通知栏固定的唱片卡片、桌面小组件、横屏全屏模式，还有六种主题和 OLED 防烧屏。</string>
+    <string name="ui_page_access_title">让 Spindle 知道正在播放什么</string>
+    <string name="ui_page_access_body">这是唯一必需的权限。Android 只通过“通知使用权”让应用读取和控制其他播放器的媒体会话。</string>
+    <string name="ui_page_notify_title">通知栏里的唱片卡片</string>
+    <string name="ui_page_notify_body">允许通知后，Spindle 会在通知栏固定一张正在播放的唱片卡片，下拉和锁屏时都能控制。不需要也可以直接下一步。</string>
+    <string name="ui_page_background_title">让它一直在后台运行</string>
+    <string name="ui_page_background_body">很多手机会在后台或锁屏后关闭应用，通知栏卡片、小组件和悬浮歌词就会停住，重启手机后也不会自己恢复。下面两项建议都打开。</string>
+    <string name="ui_battery_title">不限制电池优化</string>
+    <string name="ui_battery_body">让系统不再为了省电暂停 Spindle。点“允许”后在弹出的对话框里确认。</string>
+    <string name="ui_battery_action">允许</string>
+    <string name="ui_battery_done">已不受电池优化限制</string>
+    <string name="ui_autostart_title">允许自启动和后台运行</string>
+    <string name="ui_autostart_body_huawei">在“应用启动管理”中找到 Spindle，关闭“自动管理”，然后在弹窗中打开“允许自启动”“允许关联启动”和“允许后台活动”。</string>
+    <string name="ui_autostart_body_oppo">在“自启动”列表中打开 Spindle。再到 设置 → 电池 → 应用耗电管理（部分版本在“更多设置”里）→ Spindle，打开“允许后台行为”。</string>
+    <string name="ui_autostart_body_xiaomi">在“自启动管理”中打开 Spindle，再到 应用信息 → 省电策略，选择“无限制”。</string>
+    <string name="ui_autostart_body_vivo">在“自启动”和“后台高耗电”中允许 Spindle。</string>
+    <string name="ui_autostart_body_samsung">在 设置 → 电池 → 后台使用限制 中，把 Spindle 加入“永不休眠的应用”。</string>
+    <string name="ui_autostart_body_other">如果系统里有“自启动”或“后台运行”管理，请允许 Spindle；在 应用信息 → 电池 中选择“不受限制”。</string>
+    <string name="ui_autostart_action">打开自启动设置</string>
+    <string name="ui_autostart_action_info">打开应用信息</string>
+    <string name="ui_autostart_note">系统不允许应用读取这项设置，所以 Spindle 无法检测它是否已经打开，请按上面的说明确认。</string>
+    <string name="ui_recents_tip">小提示：在最近任务里给 Spindle 加锁（下拉它的卡片或点锁形图标），一键清理时就不会被关掉。</string>
+    <string name="ui_section_background">后台运行</string>
+    <string name="ui_page_extras_title">还可以这样用</string>
+    <string name="ui_page_extras_body">这些都可以之后在设置里打开，现在跳过也没关系。</string>
+    <string name="ui_extra_overlay_title">悬浮歌词</string>
+    <string name="ui_extra_overlay_body">想在其他应用上方看歌词，需要允许“显示在其他应用上层”，然后在 设置 → 悬浮歌词 中打开。</string>
+    <string name="ui_extra_overlay_action">允许</string>
+    <string name="ui_extra_overlay_done">已允许，可以在设置中打开悬浮歌词</string>
+    <string name="ui_extra_widget_title">桌面小组件和快捷设置</string>
+    <string name="ui_extra_widget_body">在 设置 → 通知与小组件 中添加桌面小组件；下拉快捷设置并编辑，可以加入“悬浮歌词”开关。</string>
 </resources>

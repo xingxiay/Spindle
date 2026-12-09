@@ -63,6 +63,7 @@ internal enum class SettingItem(
     HiddenApps(SettingsCategory.Players, R.string.ui_cat_players, R.string.ui_hidden_desc, "players apps hide hidden video ignore 播放器 应用 隐藏 视频 忽略"),
 
     Access(SettingsCategory.System, R.string.ui_access_title, null, "notification access permission listener reconnect connect 通知使用权 权限 读取通知 重新连接 连接"),
+    Background(SettingsCategory.System, R.string.ui_section_background, R.string.ui_page_background_body, "background autostart auto-launch auto start battery optimisation optimization killed stops restricted 后台 自启动 自动启动 关联启动 电池 优化 省电 被杀 停止 限制"),
     KeepScreenOn(SettingsCategory.System, R.string.ui_screen_on_title, R.string.ui_screen_on_desc, "keep screen on awake sleep 屏幕 常亮 休眠"),
     Oled(SettingsCategory.System, R.string.ui_oled_title, R.string.ui_oled_desc, "oled burn-in burn in dim pixel shift screen 烧屏 防烧屏 调暗 像素 屏幕"),
     Haptics(SettingsCategory.System, R.string.ui_haptics_title, null, "haptic haptics vibration vibrate feedback 振动 震动 触感 反馈"),

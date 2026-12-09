@@ -55,6 +55,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Autorenew
+import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.BrightnessMedium
 import androidx.compose.material.icons.rounded.Close
@@ -577,6 +578,7 @@ private val SettingItem.icon: ImageVector
         SettingItem.Widget -> Icons.Rounded.Widgets
         SettingItem.HiddenApps -> Icons.Rounded.Visibility
         SettingItem.Access -> Icons.Rounded.NotificationsActive
+        SettingItem.Background -> Icons.Rounded.BatteryChargingFull
         SettingItem.KeepScreenOn -> Icons.Rounded.LightMode
         SettingItem.Oled -> Icons.Rounded.Shield
         SettingItem.Haptics -> Icons.Rounded.Vibration

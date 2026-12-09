@@ -52,6 +52,7 @@ import com.spindle.vinyl.ui.glass.LocalHaze
 import com.spindle.vinyl.ui.glass.holdsStillUnderSettings
 import com.spindle.vinyl.ui.glass.LocalEffects
 import com.spindle.vinyl.ui.onboarding.OnboardingScreen
+import com.spindle.vinyl.ui.onboarding.OnboardingState
 import com.spindle.vinyl.ui.player.SkinBackdrop
 import com.spindle.vinyl.ui.player.PlayerScreen
 import com.spindle.vinyl.ui.settings.openNotificationSettings
@@ -139,6 +140,8 @@ fun SpindleApp(vm: SpindleViewModel, requestNotifications: () -> Unit) {
     val loaded by vm.settings.collectAsStateWithLifecycle()
     val access by vm.accessGranted.collectAsStateWithLifecycle()
     val notificationsAllowed by vm.notificationsAllowed.collectAsStateWithLifecycle()
+    val batteryUnrestricted by vm.batteryUnrestricted.collectAsStateWithLifecycle()
+    val overlayAllowed by vm.overlayAllowed.collectAsStateWithLifecycle()
     val apps by vm.musicApps.collectAsStateWithLifecycle()
     val settings = (loaded ?: Settings()).let { SettingsOverride.transform?.invoke(it) ?: it }
     val albumDark = when (settings.themeMode) {
@@ -187,8 +190,9 @@ fun SpindleApp(vm: SpindleViewModel, requestNotifications: () -> Unit) {
                         .hazeSource(haze, zIndex = 0f, key = BACKDROP_KEY),
                 )
                 if (loaded != null) {
+                    //The guide stays until its last button, even once access is on; after that only lost access brings it back
                     AnimatedContent(
-                        targetState = access,
+                        targetState = access && settings.onboardingDone,
                         transitionSpec = {
                             (fadeIn(tween(600, delayMillis = 150)) + scaleIn(tween(700), initialScale = 0.94f))
                                 .togetherWith(fadeOut(tween(300)) + scaleOut(tween(400), targetScale = 1.04f))
@@ -206,10 +210,12 @@ fun SpindleApp(vm: SpindleViewModel, requestNotifications: () -> Unit) {
                             )
                         } else {
                             OnboardingScreen(
-                                notificationsAllowed = notificationsAllowed,
+                                state = OnboardingState(access, notificationsAllowed, batteryUnrestricted, overlayAllowed),
+                                returning = settings.onboardingDone,
                                 canAskNotifications = { vm.needsNotificationPermission() && !vm.askedNotifications },
                                 haptics = rememberHaptics(settings.haptics),
                                 onRequestNotifications = requestNotifications,
+                                onFinish = vm::finishOnboarding,
                             )
                         }
                     }

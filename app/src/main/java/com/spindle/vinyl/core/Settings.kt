@@ -178,6 +178,8 @@ data class Settings(
     val floatingLines: FloatingLines = FloatingLines.Two,
     /** 0..1: the floating lyrics' width, from the narrowest they go (0) to the widest (1) */
     val floatingWidth: Float = 1f,
+    /** The first-run guide was gone through to the end (it shows until then, even with access on) */
+    val onboardingDone: Boolean = false,
 ) {
     /** Translations are shown under the lyrics */
     val lyricsTranslation: Boolean get() = translateToChinese
@@ -248,6 +250,7 @@ internal object SettingsCodec {
         val floatingY = floatPreferencesKey("floating_y")
         val floatingLines = stringPreferencesKey("floating_lines")
         val floatingWidth = floatPreferencesKey("floating_width")
+        val onboardingDone = booleanPreferencesKey("onboarding_done")
     }
 
     fun write(prefs: MutablePreferences, s: Settings) {
@@ -285,6 +288,7 @@ internal object SettingsCodec {
         prefs[K.floatingY] = s.floatingY
         prefs[K.floatingLines] = s.floatingLines.name
         prefs[K.floatingWidth] = s.floatingWidth
+        prefs[K.onboardingDone] = s.onboardingDone
     }
 
     fun read(prefs: Preferences): Settings = prefs.toSettings()
@@ -338,6 +342,7 @@ internal object SettingsCodec {
             floatingY = (this[K.floatingY] ?: d.floatingY).coerceIn(0f, 1f),
             floatingLines = this[K.floatingLines]?.let { n -> FloatingLines.entries.firstOrNull { it.name == n } } ?: d.floatingLines,
             floatingWidth = (this[K.floatingWidth] ?: d.floatingWidth).coerceIn(0f, 1f),
+            onboardingDone = this[K.onboardingDone] ?: d.onboardingDone,
         )
     }
 }

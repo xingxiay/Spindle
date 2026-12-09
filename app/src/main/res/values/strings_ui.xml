@@ -55,7 +55,7 @@
     <string name="ui_help_title">Switch greyed out?</string>
     <string name="ui_help_body">Android restricts this for apps installed outside the Play Store. Open App info, tap ⋮ → Allow restricted settings, then try again.</string>
     <string name="ui_help_action">Open App info</string>
-    <string name="ui_privacy">Spindle only reads media sessions: what\'s playing, never your messages. Nothing leaves your device.</string>
+    <string name="ui_privacy">Spindle only reads media sessions: what\'s playing, never your messages. To find lyrics, only the title, artist and length are sent to the lyrics sources you turn on.</string>
 
     <!-- Settings -->
     <string name="ui_settings_title">Settings</string>
@@ -250,4 +250,48 @@
     <string name="ui_translate_hint">NetEase Cloud Music\'s own translation is used when a song has one (converted for Traditional). Otherwise Google translates, and is sent the lyric lines only.</string>
     <string name="ui_section_stage">Full-screen mode</string>
     <string name="ui_section_screen">Screen &amp; feedback</string>
+    <!-- First-run guide, page by page -->
+    <string name="ui_onboarding_next">Next</string>
+    <string name="ui_onboarding_back">Back</string>
+    <string name="ui_onboarding_start">Start listening</string>
+    <string name="ui_onboarding_need_access">Turn on notification access to continue</string>
+    <string name="ui_onboarding_progress">Step %1$d of %2$d</string>
+    <string name="ui_feature_vinyl_title">Spins with any player</string>
+    <string name="ui_feature_vinyl_body">Whatever QQ Music, NetEase, Kugou, Spotify or YouTube Music is playing becomes a spinning record. Play, skip, and drag the record to scrub.</string>
+    <string name="ui_feature_lyrics_title">Synced lyrics, translated</string>
+    <string name="ui_feature_lyrics_body">Found from several lyrics sources in the order you choose, with Simplified or Traditional Chinese translations for songs in other languages.</string>
+    <string name="ui_feature_floating_title">Floating lyrics</string>
+    <string name="ui_feature_floating_body">The line being sung, over other apps, switched on and off from Quick Settings.</string>
+    <string name="ui_feature_surfaces_title">Shade, widgets and stage</string>
+    <string name="ui_feature_surfaces_body">A record card pinned in your notification shade, home-screen widgets, a full-screen stage mode, six themes and OLED burn-in protection.</string>
+    <string name="ui_page_access_title">Let Spindle see what\'s playing</string>
+    <string name="ui_page_access_body">This is the only permission Spindle needs. Notification access is how Android lets an app read and control other players\' media sessions.</string>
+    <string name="ui_page_notify_title">A record in your notification shade</string>
+    <string name="ui_page_notify_body">With notifications allowed, Spindle pins a card of what\'s playing in the shade and on the lock screen. Optional: Next skips it.</string>
+    <string name="ui_page_background_title">Keep it running</string>
+    <string name="ui_page_background_body">Many phones stop apps in the background or when locked: the pinned card, widgets and floating lyrics freeze, and don\'t come back after a restart. Both of these help.</string>
+    <string name="ui_battery_title">Don\'t optimise battery</string>
+    <string name="ui_battery_body">Stops the system pausing Spindle to save power. Tap Allow, then confirm in the dialog.</string>
+    <string name="ui_battery_action">Allow</string>
+    <string name="ui_battery_done">Not held back by battery optimisation</string>
+    <string name="ui_autostart_title">Allow auto-launch and background use</string>
+    <string name="ui_autostart_body_huawei">In App launch, find Spindle, turn off Manage automatically, then turn on Auto-launch, Secondary launch and Run in background.</string>
+    <string name="ui_autostart_body_oppo">Turn on Spindle in the Auto launch list. Then in Settings → Battery → App battery management (under More settings on some versions) → Spindle, turn on Allow background activity.</string>
+    <string name="ui_autostart_body_xiaomi">Turn on Spindle in Autostart, then in App info → Battery saver choose No restrictions.</string>
+    <string name="ui_autostart_body_vivo">Allow Spindle in Auto-start and High background power consumption.</string>
+    <string name="ui_autostart_body_samsung">In Settings → Battery → Background usage limits, add Spindle to Never sleeping apps.</string>
+    <string name="ui_autostart_body_other">If your phone has an auto-launch or background manager, allow Spindle there; in App info → Battery choose Unrestricted.</string>
+    <string name="ui_autostart_action">Open auto-launch settings</string>
+    <string name="ui_autostart_action_info">Open App info</string>
+    <string name="ui_autostart_note">Apps can\'t read this setting, so Spindle can\'t tell whether it\'s on: check it with the steps above.</string>
+    <string name="ui_recents_tip">Tip: lock Spindle in Recents (pull its card down or tap the lock) so clearing all apps leaves it running.</string>
+    <string name="ui_section_background">Background</string>
+    <string name="ui_page_extras_title">More ways to listen</string>
+    <string name="ui_page_extras_body">All of these can be turned on later in Settings.</string>
+    <string name="ui_extra_overlay_title">Floating lyrics</string>
+    <string name="ui_extra_overlay_body">To see lyrics over other apps, allow Display over other apps, then turn them on in Settings → Floating lyrics.</string>
+    <string name="ui_extra_overlay_action">Allow</string>
+    <string name="ui_extra_overlay_done">Allowed: turn floating lyrics on in Settings</string>
+    <string name="ui_extra_widget_title">Widgets and Quick Settings</string>
+    <string name="ui_extra_widget_body">Add home-screen widgets in Settings → Notification &amp; widgets; edit Quick Settings to add the Floating lyrics tile.</string>
 </resources>

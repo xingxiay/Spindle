@@ -56,6 +56,7 @@ import com.spindle.vinyl.R
 import com.spindle.vinyl.core.ChineseScript
 import com.spindle.vinyl.core.Effects
 import com.spindle.vinyl.core.ListenerAccess
+import com.spindle.vinyl.ui.onboarding.BackgroundSteps
 import com.spindle.vinyl.core.PlayerState
 import com.spindle.vinyl.core.Rpm
 import com.spindle.vinyl.core.Settings
@@ -423,6 +424,13 @@ private fun SystemPage(d: SettingsDeps) {
                 modifier = Modifier.padding(top = 10.dp),
             )
         }
+    }
+
+    Section(stringResource(R.string.ui_section_background))
+    Column(Modifier.settingAnchor(SettingItem.Background), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val battery by vm.batteryUnrestricted.collectAsStateWithLifecycle()
+        Text(stringResource(R.string.ui_page_background_body), style = MaterialTheme.typography.bodyMedium, color = ambient.contentVariant, modifier = Modifier.padding(horizontal = 4.dp))
+        BackgroundSteps(battery, haptics)
     }
 
     Section(stringResource(R.string.ui_section_screen))
