@@ -161,7 +161,7 @@ object FloatingLyrics {
                 window = it
                 it.setShift(shift.first, shift.second)
             }
-            if (!w.show(look, rowsOf(np, lyrics, index, s.floatingLines), playback.isPlaying)) {
+            if (!w.show(look, rowsOf(np, lyrics, index, s.floatingLines), playback.isPlaying) { np.positionAt(SystemClock.elapsedRealtime()) + LYRIC_LEAD_MS }) {
                 recheckPermission()
                 return
             }
@@ -195,7 +195,7 @@ object FloatingLyrics {
                 line.text.isBlank() -> if (distance == 0) "♪" else ""
                 else -> line.text
             }
-            rows += LyricRow(slot, text, standIn = line == null || line.text.isBlank())
+            rows += LyricRow(slot, text, standIn = line == null || line.text.isBlank(), words = if (distance == 0) line?.words else null)
             if (distance == 0 && translated) rows += LyricRow(Slot.Translation, line?.translation.orEmpty())
         }
         return rows

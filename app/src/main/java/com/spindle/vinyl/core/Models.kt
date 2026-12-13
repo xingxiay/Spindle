@@ -49,6 +49,33 @@ data class CustomActionUi(
     val packageName: String,
 )
 
+/** One song in the player's "up next" queue (MediaSession.QueueItem). */
+data class QueueEntry(
+    /** The player's queue item id, for [PlayerCommands.skipToQueueItem] */
+    val id: Long,
+    val title: String,
+    val subtitle: String,
+    /** Art the player put in the queue itself, if any */
+    val art: Bitmap?,
+    /** Or where to fetch it (http(s) or content); untrusted, from the player */
+    val artUri: String?,
+)
+
+/** The player's queue, as far as it shares one with other apps. */
+data class PlayQueue(
+    /** E.g. "Up next", or the playlist's name; null when the player gives none */
+    val title: String?,
+    val items: List<QueueEntry>,
+    /** The playing item's id, or [UNKNOWN_ID] */
+    val activeId: Long,
+    /** The player says it can jump straight to a queue item (it may still work without saying so) */
+    val canSkipTo: Boolean,
+) {
+    companion object {
+        const val UNKNOWN_ID = -1L
+    }
+}
+
 /** Colours pulled from the album art, all ARGB ints. */
 data class ArtPalette(
     val dominant: Int,
@@ -73,6 +100,8 @@ data class NowPlaying(
     val playback: PlaybackSnapshot,
     val capabilities: Capabilities,
     val customActions: List<CustomActionUi>,
+    /** The player's queue; null when it shares none */
+    val queue: PlayQueue? = null,
 ) {
     /** The live position at [elapsedRealtime], extrapolated while playing and clamped to the duration. */
     fun positionAt(elapsedRealtime: Long): Long {

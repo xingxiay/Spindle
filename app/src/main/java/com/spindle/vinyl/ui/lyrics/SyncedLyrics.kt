@@ -1,5 +1,6 @@
 package com.spindle.vinyl.ui.lyrics
 
+import com.spindle.vinyl.ui.glass.lyricsSource
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -51,6 +52,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import com.spindle.vinyl.R
 import com.spindle.vinyl.core.Lyrics
@@ -88,6 +90,12 @@ internal fun SyncedLyrics(
     onSeek: (Long) -> Unit,
     onSearchAgain: () -> Unit,
     bottomInset: Dp,
+    fadeTo: Float = EDGE_FADE,
+    /** Glass over the top this much: the current line is placed in the room below it */
+    topInset: Dp = 0.dp,
+    fadeFrom: Float = TOP_FADE,
+    /** See [LyricsBody]'s onScreen */
+    onScreen: Modifier = Modifier,
 ) {
     val ambient = LocalAmbient.current
     val index by rememberLyricIndex(lyrics, nowPlaying)
@@ -126,9 +134,10 @@ internal fun SyncedLyrics(
             following = true
         }
     }
-    LaunchedEffect(index, following, lyrics.trackKey) {
+    val topPx = with(density) { topInset.toPx() }
+    LaunchedEffect(index, following, lyrics.trackKey, topPx) {
         if (!following) return@LaunchedEffect
-        listState.centre(index.coerceAtLeast(0), animate = placed)
+        listState.centre(index.coerceAtLeast(0), animate = placed, top = topPx)
         placed = true
     }
 
@@ -136,10 +145,16 @@ internal fun SyncedLyrics(
         val anchor = 0.4f
         LazyColumn(
             state = listState,
-            contentPadding = PaddingValues(top = maxHeight * anchor, bottom = maxHeight * (1f - anchor)),
+            //The room below the top glass, as if it were the whole view
+            contentPadding = (maxHeight - topInset).coerceAtLeast(0.dp).let { room ->
+                PaddingValues(top = topInset + room * anchor, bottom = room * (1f - anchor))
+            },
             modifier = Modifier
                 .fillMaxSize()
-                .fadingEdges()
+                .then(onScreen)
+                //Glass over the lines (the controls, the pill below) shows them
+                .lyricsSource()
+                .fadingEdges(fadeTo, fadeFrom)
                 //Nothing to see until the first centring has happened
                 .graphicsLayer { alpha = if (placed) 1f else 0f },
         ) {
@@ -179,7 +194,10 @@ internal fun SyncedLyrics(
                             renderEffect = blurEffects.getOrNull((blur.value * BLUR_STEPS_PER_LINE).roundToInt())
                         },
                 ) {
-                    Text(
+                    val words = line.words
+                    //Word by word only where the source timed the words; every other line lights up whole
+                    if (active && words != null) SungLine(line.text, words, nowPlaying, MaterialTheme.typography.headlineSmall, ambient.content)
+                    else Text(
                         line.text.ifBlank { "♪" },
                         style = MaterialTheme.typography.headlineSmall,
                         color = ambient.content,
@@ -209,8 +227,8 @@ internal fun SyncedLyrics(
             Row(
                 Modifier
                     .heightIn(min = 48.dp)
-                    //Not the player's details: they are hidden (and not drawn) under this view
-                    .frosted(RoundedCornerShape(50), Behind.BackdropAndDeck, Thickness.Regular)
+                    //Over the lines: the words show through it (not the player's details, hidden under this view)
+                    .frosted(RoundedCornerShape(50), Behind.Lyrics, Thickness.Regular)
                     .clickable(interactionSource = null, indication = ripple(), role = Role.Button) {
                         haptics.click()
                         following = true
@@ -227,10 +245,10 @@ internal fun SyncedLyrics(
 }
 
 /**
- *  Puts item [index]'s centre at [anchor] of the viewport: a glide when it is on screen (or after
+ *  Puts item [index]'s centre at [anchor] of the viewport (of its part below [top] px): a glide when it is on screen (or after
  *  a jump close to it when it is far away), a snap when [animate] is false.
  */
-private suspend fun LazyListState.centre(index: Int, animate: Boolean, anchor: Float = 0.4f) {
+private suspend fun LazyListState.centre(index: Int, animate: Boolean, anchor: Float = 0.4f, top: Float = 0f) {
     if (layoutInfo.viewportSize.height == 0) snapshotFlow { layoutInfo.viewportSize.height }.first { it > 0 }
     var info = layoutInfo
     var item = info.visibleItemsInfo.firstOrNull { it.index == index }
@@ -239,7 +257,7 @@ private suspend fun LazyListState.centre(index: Int, animate: Boolean, anchor: F
         info = layoutInfo
         item = info.visibleItemsInfo.firstOrNull { it.index == index } ?: return
     }
-    val target = info.viewportSize.height * anchor
+    val target = top + (info.viewportSize.height - top).coerceAtLeast(0f) * anchor
     val delta = item.offset - info.viewportStartOffset + item.size / 2f - target
     if (abs(delta) < 1f) return
     if (animate) animateScrollBy(delta, spring(dampingRatio = 1f, stiffness = 80f)) else scrollBy(delta)

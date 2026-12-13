@@ -2,10 +2,13 @@ package com.spindle.vinyl.media
 
 import android.content.pm.PackageManager
 import android.media.MediaMetadata
+import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import com.spindle.vinyl.core.Capabilities
 import com.spindle.vinyl.core.CustomActionUi
+import com.spindle.vinyl.core.PlayQueue
 import com.spindle.vinyl.core.PlaybackSnapshot
+import com.spindle.vinyl.core.QueueEntry
 import com.spindle.vinyl.core.Track
 
 /** Pure conversions from the framework's media types into the shared contract models. */
@@ -64,6 +67,47 @@ internal object MediaMapping {
             canSkipNext = has(PlaybackState.ACTION_SKIP_TO_NEXT),
             canSkipPrevious = has(PlaybackState.ACTION_SKIP_TO_PREVIOUS),
             canSeek = has(PlaybackState.ACTION_SEEK_TO),
+        )
+    }
+
+    /** At most this many queue items are kept, around the playing one (some players queue a whole library) */
+    const val MAX_QUEUE = 300
+    /** Edge in px of the biggest queue cover kept as a bitmap; bigger ones are left to the URI */
+    const val MAX_QUEUE_ART = 160
+
+    /** The items of a player's queue; empty for none. Items without any text are dropped. */
+    fun queueItems(items: List<MediaSession.QueueItem>?, activeId: Long): List<QueueEntry> {
+        if (items.isNullOrEmpty()) return emptyList()
+        val window = if (items.size <= MAX_QUEUE) items else {
+            val at = items.indexOfFirst { it.queueId == activeId }.coerceAtLeast(0)
+            val from = (at - MAX_QUEUE / 6).coerceIn(0, items.size - MAX_QUEUE)
+            items.subList(from, from + MAX_QUEUE)
+        }
+        return window.mapNotNull { q ->
+            val d = q.description
+            val title = d.title?.toString()?.trim().orEmpty()
+            val subtitle = d.subtitle?.toString()?.trim().orEmpty()
+            if (title.isEmpty() && subtitle.isEmpty()) return@mapNotNull null
+            QueueEntry(
+                id = q.queueId,
+                title = title,
+                subtitle = subtitle,
+                //Small ones only: a player sending full-size covers for a long queue would hold a lot of memory
+                art = d.iconBitmap?.takeIf { it.width <= MAX_QUEUE_ART && it.height <= MAX_QUEUE_ART },
+                artUri = d.iconUri?.toString()?.takeIf { it.isNotBlank() },
+            )
+        }.distinctBy { it.id }
+    }
+
+    /** Null when the player shares no queue. */
+    fun queue(items: List<QueueEntry>, title: CharSequence?, s: PlaybackState?): PlayQueue? {
+        if (items.isEmpty()) return null
+        val active = s?.activeQueueItemId ?: MediaSession.QueueItem.UNKNOWN_ID.toLong()
+        return PlayQueue(
+            title = title?.toString()?.trim()?.takeIf { it.isNotEmpty() },
+            items = items,
+            activeId = if (active == MediaSession.QueueItem.UNKNOWN_ID.toLong()) PlayQueue.UNKNOWN_ID else active,
+            canSkipTo = (s?.actions ?: 0L) and PlaybackState.ACTION_SKIP_TO_QUEUE_ITEM != 0L,
         )
     }
 

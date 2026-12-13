@@ -50,6 +50,8 @@ fun LyricTicker(
     modifier: Modifier = Modifier,
     centered: Boolean = true,
     scale: Float = 1f,
+    /** Fill the line word by word where the source timed its words (stage mode) */
+    wordByWord: Boolean = false,
 ) {
     val ambient = LocalAmbient.current
     val index by rememberLyricIndex(lyrics, nowPlaying)
@@ -84,7 +86,11 @@ fun LyricTicker(
             //The line's translation when it has one, otherwise a peek at the next line
             val translation = line?.translation?.takeIf { it.isNotBlank() }
             Column(Modifier.fillMaxWidth(), horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start) {
-                Text(
+                val words = line?.words
+                if (wordByWord && words != null) SungLine(
+                    line.text, words, nowPlaying, lineStyle, ambient.content,
+                    modifier = Modifier.fillMaxWidth(), textAlign = align, maxLines = lineMaxLines, overflow = TextOverflow.Ellipsis,
+                ) else Text(
                     line?.text?.takeIf { it.isNotBlank() } ?: "♪",
                     style = lineStyle,
                     color = ambient.content,
@@ -108,7 +114,7 @@ fun LyricTicker(
 }
 
 /**
- *  A few lines of the song at once for stage mode: the one being sung in the middle, bright, with
+ *  A few lines of the song at once for stage mode: the one being sung in the middle, bright (word by word where timed), with
  *  its translation under it ([showTranslation]); [lines] in all, fading with distance. The window
  *  rolls up a line at a time. [scale] enlarges the text; long lines wrap.
  */
@@ -152,7 +158,12 @@ fun LyricWindow(
                     line.text.isBlank() -> if (current) "♪" else " "
                     else -> line.text
                 }
-                Text(
+                val words = line?.words
+                //The line being sung fills word by word where its source timed the words; every other lights up whole
+                if (current && words != null) SungLine(
+                    line.text, words, nowPlaying, currentStyle, ambient.content,
+                    modifier = Modifier.fillMaxWidth(), textAlign = align, maxLines = 3, overflow = TextOverflow.Ellipsis,
+                ) else Text(
                     text,
                     style = if (current) currentStyle else otherStyle,
                     color = if (current) ambient.content else ambient.content.copy(alpha = if (abs(k - i) == 1) 0.45f else 0.28f),

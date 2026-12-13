@@ -1,5 +1,7 @@
 package com.spindle.vinyl.ui.player
 
+import com.spindle.vinyl.core.Effects
+import com.spindle.vinyl.ui.glass.LocalEffects
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -60,6 +62,8 @@ import com.spindle.vinyl.core.SourceApp
 import com.spindle.vinyl.ui.glass.Behind
 import com.spindle.vinyl.ui.glass.Thickness
 import com.spindle.vinyl.ui.glass.frosted
+import com.spindle.vinyl.ui.glass.GROW_ON_PRESS
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.spindle.vinyl.ui.theme.LocalAmbient
 import com.spindle.vinyl.ui.util.Haptics
 import com.spindle.vinyl.ui.util.rememberAppIcon
@@ -187,18 +191,21 @@ fun TrackInfo(
 
 /** A frosted capsule with the player app's icon and name; tap to open that app. */
 @Composable
-fun SourceChip(source: SourceApp, haptics: Haptics, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+fun SourceChip(source: SourceApp, haptics: Haptics, onOpen: () -> Unit, modifier: Modifier = Modifier, behind: Behind = Behind.BackdropAndDeck) {
     val ambient = LocalAmbient.current
     val icon = rememberAppIcon(source.packageName)
     val desc = stringResource(R.string.ui_cd_open_app, source.label)
+    val interaction = remember { MutableInteractionSource() }
+    val grows = LocalEffects.current == Effects.Quality
     Row(
         modifier
             .heightIn(min = 48.dp)
             .padding(vertical = 4.dp)
-            .frosted(RoundedCornerShape(50), Behind.BackdropAndDeck, Thickness.UltraThin)
+            .frosted(RoundedCornerShape(50), behind, Thickness.UltraThin, interactionSource = interaction, grow = GROW_ON_PRESS)
+            .then(if (grows) Modifier else Modifier.clip(RoundedCornerShape(50)))
             .clickable(
-                interactionSource = null,
-                indication = ripple(),
+                interactionSource = interaction,
+                indication = if (grows) null else ripple(),
                 role = Role.Button,
                 onClickLabel = desc,
             ) { haptics.click(); onOpen() }

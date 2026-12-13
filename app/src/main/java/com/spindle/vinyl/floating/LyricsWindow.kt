@@ -18,6 +18,7 @@ import android.hardware.input.InputManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.view.Display
 import android.view.Gravity
@@ -41,6 +42,7 @@ import com.spindle.vinyl.core.FLOATING_TEXT_MIN
 import com.spindle.vinyl.core.FLOATING_TEXT_STEP
 import com.spindle.vinyl.core.FloatingLines
 import com.spindle.vinyl.core.PlayerHub
+import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
@@ -128,6 +130,34 @@ internal class LyricsWindow(app: Application, private val listener: Listener) {
     private var shiftY = 0
     /** While a pinch is resizing the window: the text size and width it has reached, ahead of the settings */
     private var pinch: Pinch? = null
+    /** What a drag or pinch has just set, until the settings come back with it (see [holding]) */
+    private var held: Held? = null
+
+    private class Held(val x: Float, val y: Float, val textSizeSp: Float, val width: Float, val until: Long)
+
+    /**
+     *  [look] with the place and size a drag or pinch has just set, while the settings haven't caught up
+     *  yet: saving them takes a moment, and a look from before (the touch itself redraws the window) would
+     *  put the window back where it was for a frame or two, then on its new place again.
+     */
+    private fun holding(look: Look): Look {
+        val h = held ?: return look
+        val caughtUp = abs(look.x - h.x) < 1e-4f && abs(look.y - h.y) < 1e-4f &&
+            abs(look.textSizeSp - h.textSizeSp) < 1e-3f && abs(look.width - h.width) < 1e-4f
+        //Not forever: should saving fail, the settings have the last word
+        if (caughtUp || SystemClock.uptimeMillis() > h.until) {
+            held = null
+            return look
+        }
+        return look.copy(
+            x = h.x, y = h.y, textSizeSp = h.textSizeSp, width = h.width,
+            canShrink = h.textSizeSp > FLOATING_TEXT_MIN, canGrow = h.textSizeSp < FLOATING_TEXT_MAX,
+        )
+    }
+
+    private fun hold(l: Look) {
+        held = Held(l.x, l.y, l.textSizeSp, l.width, SystemClock.uptimeMillis() + HOLD_MS)
+    }
 
     private class Pinch(var textSizeSp: Float, var width: Int)
 
@@ -179,9 +209,11 @@ internal class LyricsWindow(app: Application, private val listener: Listener) {
      *  Shows [rows] in [look] (the playback button as [playing]), adding the window if it isn't up.
      *  False if the window could not be added (no overlay permission).
      */
-    fun show(look: Look, rows: List<LyricRow>, playing: Boolean): Boolean {
+    /** [position]: where the song is now (with the lyrics' lead), for a line filled word by word */
+    fun show(look: Look, rows: List<LyricRow>, playing: Boolean, position: () -> Long): Boolean {
         this.playing = playing
-        applyLook(look)
+        lines.setClock(position, playing)
+        applyLook(holding(look))
         val showing = isShowing
         lines.setRows(rows, animate = showing)
         if (showing) {
@@ -402,11 +434,14 @@ internal class LyricsWindow(app: Application, private val listener: Listener) {
         }
     }
 
-    /** The pane at [glass] opacity: tinted fill, a faint lit edge, and on Android 12+ a blur of what's behind. */
+    /** The pane at [glass] opacity as clear glass ([FloatingColors.fillAlpha]): light tint with a sheen at the top, a lit rim, and on Android 12+ a blur of what's behind. */
     private fun applyGlass() {
         val l = look ?: return
-        panel.setColor(ColorUtils.setAlphaComponent(l.panelColor, (glass * 255).roundToInt()))
-        panel.setStroke(max(1, dp(1) / 2), Color.argb((glass * 0.22f * 255).roundToInt(), 255, 255, 255))
+        val fill = ColorUtils.setAlphaComponent(l.panelColor, (FloatingColors.fillAlpha(glass) * 255).roundToInt())
+        val sheen = ColorUtils.compositeColors(Color.argb((FloatingColors.sheenAlpha(glass) * 255).roundToInt(), 255, 255, 255), fill)
+        panel.orientation = GradientDrawable.Orientation.TOP_BOTTOM
+        panel.colors = intArrayOf(sheen, fill, fill)
+        panel.setStroke(max(1, dp(1) / 2), Color.argb((FloatingColors.rimAlpha(glass) * 255).roundToInt(), 255, 255, 255))
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             dialog?.window?.setBackgroundBlurRadius((dp(BLUR_DP) * min(1f, glass / FULL_BLUR_AT)).roundToInt())
         }
@@ -605,6 +640,7 @@ internal class LyricsWindow(app: Application, private val listener: Listener) {
             val width = FloatingWidth.settingFor(p.width / density, area.width() / density, text)
             val (fx, fy) = fractions(lp)
             look = l.copy(textSizeSp = text, width = width, x = fx, y = fy, canShrink = text > FLOATING_TEXT_MIN, canGrow = text < FLOATING_TEXT_MAX)
+            look?.let { hold(it) }
             //Settle on the saved size now, rather than when the settings come back
             look?.let { applyLook(it) }
             listener.onResized(text, width, fx, fy)
@@ -613,7 +649,7 @@ internal class LyricsWindow(app: Application, private val listener: Listener) {
         private fun commitPosition(lp: WindowManager.LayoutParams) {
             val l = look ?: return
             val (fx, fy) = fractions(lp)
-            look = l.copy(x = fx, y = fy)
+            look = l.copy(x = fx, y = fy).also { hold(it) }
             listener.onMoved(fx, fy)
         }
 
@@ -643,6 +679,8 @@ internal class LyricsWindow(app: Application, private val listener: Listener) {
         const val CONTROLS_GLASS = 0.72f
         /** The controls close this long after the last touch */
         const val CONTROLS_MS = 4_000L
+        /** How long a place or size just set waits for the settings to come back with it */
+        const val HOLD_MS = 3_000L
 
         /** A context for an overlay window: on Android 11+ a window context, which follows the display's size and density. */
         fun overlayContext(app: Application): Context {

@@ -12,16 +12,20 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.spindle.vinyl.ui.player.LibraryMemory
+import com.spindle.vinyl.ui.settings.SettingsMemory
 import com.spindle.vinyl.core.BackgroundAccess
 import com.spindle.vinyl.core.ListenerAccess
 import com.spindle.vinyl.core.PlayerCommands
 import com.spindle.vinyl.core.PlayerHub
 import com.spindle.vinyl.core.PlayerState
+import com.spindle.vinyl.core.SavedPlaylist
 import com.spindle.vinyl.core.Settings
 import com.spindle.vinyl.core.SettingsRepository
 import com.spindle.vinyl.floating.OverlayPermission
 import com.spindle.vinyl.media.MediaLayer
 import com.spindle.vinyl.media.ReconnectResult
+import com.spindle.vinyl.playlists.PlaylistStore
 import com.spindle.vinyl.ui.turntable.DeckMotion
 import com.spindle.vinyl.ui.turntable.SpinEngine
 import com.spindle.vinyl.ui.util.MusicApp
@@ -81,8 +85,14 @@ class SpindleViewModel(app: Application) : AndroidViewModel(app) {
     /** Bumped by each of those requests: Settings, if it is already open on a page, goes back to its home page */
     var settingsHomeRequests by mutableIntStateOf(0)
 
+    /** Where Settings was left: it opens there again */
+    val settingsMemory = SettingsMemory()
+
+    /** Where the library sheet (queue, playlists) was left: it opens there again */
+    val libraryMemory = LibraryMemory()
+
     /**
-     *  The settled Settings page hides the player. Below Quality the record and the backdrop then
+     *  The settled Settings sheet covers the player (all but a blurred strip). Below Quality the record and the backdrop then
      *  hold still: anything moving makes every frame redraw the whole (heavy) settings page.
      */
     var playerCovered by mutableStateOf(false)
@@ -186,6 +196,44 @@ class SpindleViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setHidden(pkg: String, hidden: Boolean) = update {
         it.copy(ignoredPackages = if (hidden) it.ignoredPackages + pkg else it.ignoredPackages - pkg)
+    }
+
+    // ---- Saved playlists ----------------------------------------------------------------------
+
+    /** Saves the playlist [text] links to; [done] gets the outcome (on the main thread). */
+    fun addPlaylist(text: String, done: (PlaylistStore.AddResult) -> Unit) {
+        viewModelScope.launch { done(PlaylistStore.add(getApplication(), text)) }
+    }
+
+    /** Looks up names and covers that are still missing (e.g. saved while offline). */
+    fun fillPlaylistInfo() {
+        viewModelScope.launch { PlaylistStore.fillMissing(getApplication()) }
+    }
+
+    /** A blank [title] goes back to the playlist's own name. */
+    fun renamePlaylist(id: String, title: String) {
+        val t = title.trim()
+        viewModelScope.launch {
+            repo.update { s -> s.copy(savedPlaylists = s.savedPlaylists.map { if (it.id == id) it.copy(title = t, renamed = t.isNotEmpty()) else it }) }
+            if (t.isEmpty()) PlaylistStore.fillMissing(getApplication())
+        }
+    }
+
+    fun movePlaylist(id: String, by: Int) = update { s ->
+        val list = s.savedPlaylists.toMutableList()
+        val from = list.indexOfFirst { it.id == id }
+        if (from < 0) return@update s
+        val to = (from + by).coerceIn(0, list.lastIndex)
+        list.add(to, list.removeAt(from))
+        s.copy(savedPlaylists = list)
+    }
+
+    fun removePlaylist(id: String) = update { s -> s.copy(savedPlaylists = s.savedPlaylists.filterNot { it.id == id }) }
+
+    /** Puts a removed playlist back where it was. */
+    fun restorePlaylist(playlist: SavedPlaylist, index: Int) = update { s ->
+        if (s.savedPlaylists.any { it.id == playlist.id }) s
+        else s.copy(savedPlaylists = s.savedPlaylists.toMutableList().also { it.add(index.coerceIn(0, it.size), playlist) })
     }
 
     private companion object {

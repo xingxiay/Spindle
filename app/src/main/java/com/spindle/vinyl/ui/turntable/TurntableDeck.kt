@@ -53,6 +53,14 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
 import com.spindle.vinyl.R
 import com.spindle.vinyl.core.DiscStyle
+import com.spindle.vinyl.core.RecordDrag
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.mutableIntStateOf
 import com.spindle.vinyl.core.NowPlaying
 import com.spindle.vinyl.core.Settings
 import com.spindle.vinyl.ui.glass.Behind
@@ -72,6 +80,12 @@ import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.floor
 import kotlin.math.roundToInt
+
+/** Turning the record this far (degrees) changes songs on letting go ([RecordDrag.Skip]) */
+private const val SKIP_DEGREES = 60f
+/** ...or this far, flicked at least this fast (degrees a second) */
+private const val SKIP_FLICK_DEGREES = 20f
+private const val SKIP_FLICK_SPEED = 600f
 
 /** One revolution of scratching scrubs this far */
 private const val MS_PER_REVOLUTION = 10_000f
@@ -171,6 +185,8 @@ fun TurntableDeck(
     haptics: Haptics,
     onTap: () -> Unit,
     onSeek: (Long) -> Unit,
+    /** Turning the record to change songs ([RecordDrag.Skip]): true for the next one */
+    onSkip: (Boolean) -> Unit,
     /** The scrub preview position while the record is being scratched; shared with the seek bar */
     scrub: MutableState<Long?>,
     modifier: Modifier = Modifier,
@@ -193,6 +209,9 @@ fun TurntableDeck(
     val currentSettings by rememberUpdatedState(settings)
     val tap by rememberUpdatedState(onTap)
     val seek by rememberUpdatedState(onSeek)
+    val skip by rememberUpdatedState(onSkip)
+    /** Turned far enough to change songs on letting go ([RecordDrag.Skip]): 1 next, -1 previous, 0 not */
+    val skipping = remember { mutableIntStateOf(0) }
     val armRoomNow by rememberUpdatedState(armRoom)
     val playDesc = stringResource(if (playing) R.string.ui_cd_pause else R.string.ui_cd_play)
     val recordDesc = stringResource(R.string.ui_cd_record)
@@ -224,7 +243,9 @@ fun TurntableDeck(
                     var startPos = 0L
                     val n0 = np
                     val duration = n0?.track?.durationMs ?: 0L
-                    val seekable = currentSettings.scratchToSeek && n0?.capabilities?.canSeek == true && duration > 0
+                    val mode = currentSettings.recordDrag
+                    val seekable = mode == RecordDrag.Scratch && n0?.capabilities?.canSeek == true && duration > 0
+                    fun canSkip(forward: Boolean) = n0 != null && n0.capabilities.let { if (forward) it.canSkipNext else it.canSkipPrevious }
                     //Cumulative degrees over time, for the release velocity
                     val velocity = VelocityTracker1D(isDataDifferential = false)
                     var lastSample = Long.MIN_VALUE
@@ -254,6 +275,8 @@ fun TurntableDeck(
                                 break
                             }
                             if (!dragging && (change.position - down.position).getDistance() > touchSlop) {
+                                //Set to do nothing: a drag is neither a tap nor anything else
+                                if (mode == RecordDrag.Nothing) return@awaitEachGesture
                                 dragging = true
                                 engine.beginScratch()
                                 haptics.threshold()
@@ -279,6 +302,17 @@ fun TurntableDeck(
                                     if (seekable) {
                                         scrub.value = (startPos + (total / 360f * MS_PER_REVOLUTION).toLong()).coerceIn(0L, duration)
                                     }
+                                    if (mode == RecordDrag.Skip) {
+                                        val now = when {
+                                            total >= SKIP_DEGREES && canSkip(true) -> 1
+                                            total <= -SKIP_DEGREES && canSkip(false) -> -1
+                                            else -> 0
+                                        }
+                                        if (now != skipping.intValue) {
+                                            skipping.intValue = now
+                                            if (now != 0) haptics.threshold()
+                                        }
+                                    }
                                 }
                                 lastAngle = a
                                 change.consume()
@@ -289,7 +323,20 @@ fun TurntableDeck(
                             tap()
                         } else {
                             val target = scrub.value
-                            if (seekable && target != null) {
+                            if (mode == RecordDrag.Skip) {
+                                //Far enough round, or a quick flick that way
+                                val v = velocity.calculateVelocity()
+                                val way = when {
+                                    skipping.intValue != 0 -> skipping.intValue
+                                    abs(total) >= SKIP_FLICK_DEGREES && abs(v) >= SKIP_FLICK_SPEED && (v > 0) == (total > 0) && canSkip(total > 0) -> if (total > 0) 1 else -1
+                                    else -> 0
+                                }
+                                engine.endScratch(0f)
+                                if (way != 0) {
+                                    skip(way > 0)
+                                    haptics.confirm()
+                                }
+                            } else if (seekable && target != null) {
                                 engine.endScratch(0f)
                                 seek(target)
                                 haptics.confirm()
@@ -303,6 +350,7 @@ fun TurntableDeck(
                         if (dragging) {
                             if (engine.scratching) engine.endScratch(0f)
                             scrub.value = null
+                            skipping.intValue = 0
                         }
                     }
                 }
@@ -354,6 +402,30 @@ fun TurntableDeck(
                     },
             ) {
                 ScrubBubble(preview ?: lastPreview, nowPlaying)
+            }
+            //Where letting go will take the song, in the same place
+            val way = skipping.intValue
+            val lastWay by produceState(1, skipping) {
+                snapshotFlow { skipping.intValue }.collect { if (it != 0) value = it }
+            }
+            AnimatedVisibility(
+                visible = way != 0,
+                enter = fadeIn(tween(120)) + scaleIn(initialScale = 0.85f),
+                exit = fadeOut(tween(180)) + scaleOut(targetScale = 0.9f),
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .layout { measurable, constraints ->
+                        val p = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+                        val g = DeckGeometry.of(sidePx, armRoomNow)
+                        layout(constraints.maxWidth, constraints.maxHeight) {
+                            p.place(
+                                (g.center.x - p.width / 2f).roundToInt(),
+                                (g.center.y - g.radius * 0.66f - p.height / 2f).roundToInt(),
+                            )
+                        }
+                    },
+            ) {
+                SkipBubble(forward = (if (way != 0) way else lastWay) > 0)
             }
         }
     }
@@ -417,6 +489,27 @@ fun DeckScene(
             alpha = { armRoom() * chrome() },
             modifier = Modifier.fillMaxSize(),
         )
+    }
+}
+
+@Composable
+private fun SkipBubble(forward: Boolean) {
+    val ambient = LocalAmbient.current
+    Row(
+        Modifier
+            .frosted(RoundedCornerShape(22.dp), Behind.Everything, Thickness.Regular)
+            .padding(horizontal = 18.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (!forward) Icon(Icons.Rounded.SkipPrevious, null, tint = ambient.content, modifier = Modifier.size(22.dp))
+        Text(
+            stringResource(if (forward) R.string.ui_cd_next else R.string.ui_cd_previous),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = ambient.content,
+        )
+        if (forward) Icon(Icons.Rounded.SkipNext, null, tint = ambient.content, modifier = Modifier.size(22.dp))
     }
 }
 

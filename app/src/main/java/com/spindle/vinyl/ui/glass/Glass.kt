@@ -44,7 +44,11 @@ import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape
 import dev.chrisbanes.haze.glass.GlassStyle
+import dev.chrisbanes.haze.glass.GlassTransformPivot
+import dev.chrisbanes.haze.glass.GlassTransformTarget
 import dev.chrisbanes.haze.glass.hazeGlass
+import dev.chrisbanes.haze.glass.hazeGlassContainer
+import dev.chrisbanes.haze.hazeSource
 
 /**
  *  Blur sources, bottom to top: the ambient backdrop, the turntable, and the player's controls.
@@ -56,13 +60,16 @@ const val DECK_KEY = "deck"
 const val CONTENT_KEY = "content"
 /** The scrolling settings list, sampled only by the settings page's own top bar */
 const val SETTINGS_KEY = "settings"
+/** The lyrics lines (lyrics view and stage): glass floating over them bends and blurs the words */
+const val LYRICS_KEY = "lyrics"
 
 val LocalHaze = staticCompositionLocalOf<HazeState> { error("No HazeState provided") }
 
 /**
- *  The effects level from settings, resolved (never Auto). Every blurred panel is re-blurred
- *  each frame while the record turns, which a big Android 12 tablet can't keep up with, so the
- *  lower levels tint the glass instead.
+ *  The effects level from settings, resolved (never Auto). Quality: every glass surface is Haze's
+ *  refractive liquid glass. Balanced: every surface is a live blur. Smooth: tinted, no live blur
+ *  (every blurred panel is re-blurred each frame while the record turns, which a big Android 12
+ *  tablet can't keep up with).
  */
 val LocalEffects = staticCompositionLocalOf { Effects.Quality }
 
@@ -74,7 +81,7 @@ val LocalEffects = staticCompositionLocalOf { Effects.Quality }
  */
 val slowLiveBlur: Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
 
-/** The player holds still (record and backdrop) while the settled Settings page hides it */
+/** The player holds still (record and backdrop) while the settled Settings sheet covers it (all but a blurred strip) */
 fun holdsStillUnderSettings(effects: Effects): Boolean = effects != Effects.Quality || slowLiveBlur
 
 /** The level Settings is drawn with: its list of cards re-blurs with every frame of a scroll */
@@ -106,17 +113,46 @@ private fun rememberOverDeck(): Pair<Modifier, State<Boolean>> {
 /** Glass that may only show the backdrop and the turntable: without the turntable behind it, the backdrop alone */
 private fun Behind.atMostDeck() = this == Behind.Backdrop || this == Behind.BackdropAndDeck
 
+/**
+ *  Grow on press (Quality): how far pressed liquid glass swells past its bounds, without moving
+ *  anything in the layout. Inside a [glassGroup] the swollen edge melts into its neighbours.
+ *  Wide surfaces swell less ([GROW_ON_PRESS]) than round buttons ([GROW_ON_PRESS_SMALL]).
+ */
+const val GROW_ON_PRESS = 1.04f
+const val GROW_ON_PRESS_SMALL = 1.07f
+
+/**
+ *  Liquid glass inside this merges with its neighbours closer than [mergeDistance] (Haze's glass
+ *  container): pressed buttons that grow into each other fuse. Quality only; nothing elsewhere.
+ */
+@Composable
+fun Modifier.glassGroup(mergeDistance: Dp): Modifier =
+    if (LocalEffects.current == Effects.Quality) hazeGlassContainer(mergeDistance = mergeDistance) else this
+
+/** Marks lyrics lines as something glass above them shows (see [Behind.Lyrics]); no live blur, no source */
+@Composable
+fun Modifier.lyricsSource(): Modifier =
+    if (LocalEffects.current == Effects.Smooth) this else hazeSource(LocalHaze.current, zIndex = 2.5f, key = LYRICS_KEY)
+
 /** Which sources a glass surface may blur. [All] includes the settings list, for sheets over Settings. */
-enum class Behind { Backdrop, BackdropAndDeck, Everything, All }
+/**
+ *  What glass shows through it. [BackdropAndLyrics]: glass under the record (the lyrics view's
+ *  header frame) that the lines run under, without the turntable it sits beneath
+ */
+enum class Behind { Backdrop, BackdropAndDeck, BackdropAndLyrics, Lyrics, Everything, All }
 
 private val backdropOnly: HazeSourceSelection = HazeSourceSelection.All.where { it.key == BACKDROP_KEY }
 private val underContent: HazeSourceSelection = HazeSourceSelection.All.where { it.key == BACKDROP_KEY || it.key == DECK_KEY }
-private val wholePlayer: HazeSourceSelection = HazeSourceSelection.All.where { it.key == BACKDROP_KEY || it.key == DECK_KEY || it.key == CONTENT_KEY }
+private val besideLyrics: HazeSourceSelection = HazeSourceSelection.All.where { it.key == BACKDROP_KEY || it.key == LYRICS_KEY }
+private val overLyrics: HazeSourceSelection = HazeSourceSelection.All.where { it.key == BACKDROP_KEY || it.key == DECK_KEY || it.key == LYRICS_KEY }
+private val wholePlayer: HazeSourceSelection = HazeSourceSelection.All.where { it.key == BACKDROP_KEY || it.key == DECK_KEY || it.key == CONTENT_KEY || it.key == LYRICS_KEY }
 val settingsOnly: HazeSourceSelection = HazeSourceSelection.All.where { it.key == SETTINGS_KEY }
 
 private fun Behind.selection() = when (this) {
     Behind.Backdrop -> backdropOnly
     Behind.BackdropAndDeck -> underContent
+    Behind.BackdropAndLyrics -> besideLyrics
+    Behind.Lyrics -> overLyrics
     Behind.Everything -> wholePlayer
     Behind.All -> HazeSourceSelection.All
 }
@@ -129,13 +165,7 @@ enum class Thickness { UltraThin, Thin, Regular, Thick }
  *  observes that read, so the glass follows the album crossfade by redrawing alone.
  */
 private fun ambientMaterial(ambient: Ambient, thickness: Thickness): HazeBlurStyle {
-    //Tint alpha over light surfaces and over dark ones, as in HazeMaterials
-    val (light, dark) = when (thickness) {
-        Thickness.UltraThin -> 0.35f to 0.55f
-        Thickness.Thin -> 0.6f to 0.65f
-        Thickness.Regular -> 0.73f to 0.8f
-        Thickness.Thick -> 0.83f to 0.9f
-    }
+    val (light, dark) = tintAlpha(thickness)
     return HazeBlurStyle {
         val surface = ambient.glass
         blurRadius(24.dp)
@@ -144,17 +174,45 @@ private fun ambientMaterial(ambient: Ambient, thickness: Thickness): HazeBlurSty
     }
 }
 
-/** A frosted glass panel: a live blur of what is behind it, a tint of the album colour, a fine lit edge. */
+/** The material's tint alpha for [thickness], over a light surface and over a dark one */
+private fun tintAlpha(thickness: Thickness) = when (thickness) {
+    Thickness.UltraThin -> 0.35f to 0.55f
+    Thickness.Thin -> 0.6f to 0.65f
+    Thickness.Regular -> 0.73f to 0.8f
+    Thickness.Thick -> 0.83f to 0.9f
+}
+
+/**
+ *  A glass panel, as the effects level has it: Quality, Haze's liquid glass (refracting at its
+ *  edges, lit where it is touched) filled with the album colour as densely as [thickness] says,
+ *  so text on it stays readable; Balanced, a live blur with that tint and a fine lit edge;
+ *  Smooth, the tint alone.
+ */
 @Composable
 fun Modifier.frosted(
     shape: Shape,
     behind: Behind = Behind.BackdropAndDeck,
     thickness: Thickness = Thickness.Thin,
     edge: Boolean = true,
+    interactionSource: MutableInteractionSource? = null,
+    /** Quality: how much the glass (and what is on it) grows while pressed through [interactionSource]; 1 = not at all */
+    grow: Float = 1f,
 ): Modifier {
     val ambient = LocalAmbient.current
-    val style = remember(ambient, thickness) { ambientMaterial(ambient, thickness) }
     val effects = LocalEffects.current
+    if (effects == Effects.Quality) {
+        //Haze's glass takes rounded rectangles; anything else (a full-screen pane) gets square corners
+        val rounded = shape as? RoundedCornerShape ?: RoundedCornerShape(0.dp)
+        val fill = remember(ambient, thickness) {
+            {
+                val surface = ambient.glass
+                val (light, dark) = tintAlpha(thickness)
+                surface.copy(alpha = if (surface.luminance() >= 0.5f) light else dark)
+            }
+        }
+        return liquidPanel(rounded, null, behind, interactionSource, edge, grow, fill)
+    }
+    val style = remember(ambient, thickness) { ambientMaterial(ambient, thickness) }
     val m = if (effects == Effects.Smooth) {
         this.clip(shape).tinted(ambient, thickness)
     } else {
@@ -207,46 +265,104 @@ fun Modifier.liquidGlass(
     body: (() -> Color)? = null,
     behind: Behind = Behind.BackdropAndDeck,
     interactionSource: MutableInteractionSource? = null,
+    /** How much it grows while pressed (Quality) */
+    grow: Float = GROW_ON_PRESS,
 ): Modifier {
     val ambient = LocalAmbient.current
-    //Balanced and Smooth: the small liquid-glass controls are tinted
-    if (LocalEffects.current != Effects.Quality) {
+    val effects = LocalEffects.current
+    //Balanced: a live blur, filled like the glass would be
+    if (effects == Effects.Balanced && !(slowLiveBlur && behind.atMostDeck())) {
+        val fill = remember(ambient, body) { body ?: { ambient.glass.copy(alpha = if (ambient.dark) 0.45f else 0.55f) } }
+        val style = remember(ambient, fill) {
+            HazeBlurStyle {
+                blurRadius(24.dp)
+                backgroundColor(ambient.glass)
+                colorEffects(listOf(HazeColorEffect.tint(fill())))
+            }
+        }
+        val shape = RoundedCornerShape(radius)
+        val m = this
+            .clip(shape)
+            .hazeBlur(input = HazeInput.Sources(LocalHaze.current, behind.selection()), style = style, performanceMode = HazePerformanceMode.Performance)
+        return if (ambient.skin == Skin.Neon) m.glassBorder(shape, ambient) else m
+    }
+    //Smooth (and Balanced where live blur is slow): the small liquid-glass controls are tinted
+    if (effects != Effects.Quality) {
         //The colour Haze itself falls back to where it can't refract
         val m = this
             .clip(RoundedCornerShape(radius))
             .drawBehind { drawRect(body?.invoke() ?: ambient.glass.copy(alpha = 0.88f)) }
         return if (ambient.skin == Skin.Neon) m.glassBorder(RoundedCornerShape(radius), ambient) else m
     }
-    val style = remember(ambient, radius, body) {
-        val shape = ContinuousRoundedCornerShape(radius)
-        GlassStyle.regular.then {
-            shape(shape)
-            backgroundColor(body?.invoke() ?: ambient.glass.copy(alpha = if (ambient.dark) 0.28f else 0.36f))
+    val fill = remember(ambient, body) { { body?.invoke() ?: ambient.glass.copy(alpha = if (ambient.dark) 0.28f else 0.36f) } }
+    //Small controls keep the continuous (squircle) corners
+    return liquidPanel(RoundedCornerShape(radius), ContinuousRoundedCornerShape(radius), behind, interactionSource, edge = ambient.skin == Skin.Neon, grow = grow, fill = fill)
+}
+
+/** How much of the frosted levels' fill clear liquid glass keeps */
+private const val CLEAR_TINT = 0.35f
+private const val CLEAR_TINT_DARK = 0.6f
+
+/**
+ *  Haze's clear liquid glass in [shape], faintly filled with [fill] (read when Haze resolves the style, so a
+ *  colour crossfade only redraws it). [edge] adds the lit edge of the other levels (Neon always
+ *  gets it: it lights the rim of every glass surface).
+ */
+@Composable
+private fun Modifier.liquidPanel(
+    shape: RoundedCornerShape,
+    /** The glass's own outline when it differs from [shape] (which clips) */
+    continuous: ContinuousRoundedCornerShape?,
+    behind: Behind,
+    interactionSource: MutableInteractionSource?,
+    edge: Boolean,
+    grow: Float,
+    fill: () -> Color,
+): Modifier {
+    val ambient = LocalAmbient.current
+    val lit = edge || ambient.skin == Skin.Neon
+    val grows = interactionSource != null && grow > 1f
+    val style = remember(ambient, shape, continuous, fill, grows, grow) {
+        GlassStyle.clear.then {
+            if (continuous != null) shape(continuous) else shape(shape)
+            //Clear glass: a trace of the fill, enough to tint it with the album, not to frost it
+            backgroundColor(fill().let { it.copy(alpha = it.alpha * if (ambient.dark) CLEAR_TINT_DARK else CLEAR_TINT) })
+            //Haze's clear glass has only a light look, which lifts what is behind it (white point
+            //+0.17): in the dark that greys the white text on it. Darken and flatten it instead,
+            //as Haze's own dark regular glass does
+            if (ambient.dark) {
+                whitePoint(-0.23f)
+                contrast(-0.31f)
+            }
             fallbackColor(ambient.glass.copy(alpha = 0.88f))
+            //Grow on press: the glass swells under the finger, and what is on it with it
+            if (grows) pressed { scale(grow) }
         }
     }
     //Where live blur is slow Haze can't refract either: it blurs and fills. Off the turntable the
     //fill alone looks the same (see frosted)
     val (watch, overDeck) = if (slowLiveBlur && behind.atMostDeck()) rememberOverDeck() else null to null
     if (overDeck?.value == false) {
-        val shape = RoundedCornerShape(radius)
         val m = this
             .then(watch!!)
             .clip(shape)
-            .drawBehind { drawRect(body?.invoke() ?: ambient.glass.copy(alpha = if (ambient.dark) 0.28f else 0.36f)) }
+            .drawBehind { drawRect(fill()) }
             .rim(shape, ambient)
-        return if (ambient.skin == Skin.Neon) m.glassBorder(shape, ambient) else m
+        return if (lit) m.glassBorder(shape, ambient) else m
     }
+    //Glass that grows isn't clipped: it draws its own shape, and swells and merges past its bounds.
+    //Panels are, so what scrolls on them stays inside
     return this
         .then(watch ?: Modifier)
-        .clip(RoundedCornerShape(radius))
+        .then(if (grows) Modifier else Modifier.clip(shape))
         .hazeGlass(
             input = HazeInput.Sources(LocalHaze.current, behind.selection()),
             style = style,
             interactionSource = interactionSource,
+            interactionTransformTarget = GlassTransformTarget.MaterialOnly,
+            interactionTransformPivot = GlassTransformPivot.Center,
         )
-        //Neon lights the rim of every glass surface
-        .then(if (ambient.skin == Skin.Neon) Modifier.glassBorder(RoundedCornerShape(radius), ambient) else Modifier)
+        .then(if (lit) Modifier.glassBorder(shape, ambient) else Modifier)
 }
 
 /**

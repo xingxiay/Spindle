@@ -66,6 +66,10 @@ import com.spindle.vinyl.R
 import com.spindle.vinyl.core.Capabilities
 import com.spindle.vinyl.core.CustomActionUi
 import com.spindle.vinyl.ui.glass.Behind
+import com.spindle.vinyl.ui.glass.glassGroup
+import com.spindle.vinyl.ui.glass.GROW_ON_PRESS_SMALL
+import com.spindle.vinyl.ui.glass.LocalEffects
+import com.spindle.vinyl.core.Effects
 import com.spindle.vinyl.ui.glass.Thickness
 import com.spindle.vinyl.ui.glass.frosted
 import com.spindle.vinyl.ui.glass.liquidGlass
@@ -124,7 +128,9 @@ fun GlassIconButton(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.9f else 1f, spring(dampingRatio = 0.5f, stiffness = 600f), label = "press")
+    //Liquid glass (Quality) grows under the finger by itself; the other levels press in
+    val grows = LocalEffects.current == Effects.Quality
+    val scale by animateFloatAsState(if (pressed && !grows) 0.9f else 1f, spring(dampingRatio = 0.5f, stiffness = 600f), label = "press")
     Box(
         modifier
             .size(size)
@@ -132,10 +138,11 @@ fun GlassIconButton(
                 scaleX = scale
                 scaleY = scale
             }
-            .frosted(CircleShape, behind, Thickness.UltraThin)
+            .frosted(CircleShape, behind, Thickness.UltraThin, interactionSource = interaction, grow = GROW_ON_PRESS_SMALL)
+            .then(if (grows) Modifier else Modifier.clip(CircleShape))
             .clickable(
                 interactionSource = interaction,
-                indication = ripple(),
+                indication = if (grows) null else ripple(),
                 enabled = enabled,
                 role = Role.Button,
                 onClick = onClick,
@@ -149,7 +156,9 @@ fun GlassIconButton(
 }
 
 /**
- *  Previous · play/pause · next in a pill of liquid glass. Disabled buttons fade out.
+ *  Previous · play/pause · next: three liquid glass buttons, play/pause the biggest. With
+ *  Quality a pressed button swells, and melts into its neighbour as it reaches it. Disabled
+ *  buttons fade their icon.
  */
 @Composable
 fun ControlPill(
@@ -162,80 +171,75 @@ fun ControlPill(
     onNext: () -> Unit,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
+    behind: Behind = Behind.BackdropAndDeck,
 ) {
     val ambient = LocalAmbient.current
     val morph = remember { Animatable(if (playing) 1f else 0f) }
     LaunchedEffect(playing) { morph.animateTo(if (playing) 1f else 0f, spring(dampingRatio = 0.62f, stiffness = 420f)) }
-    val pillInteraction = remember { MutableInteractionSource() }
-    val h = if (compact) 68.dp else 80.dp
+    val big = if (compact) 68.dp else 80.dp
+    val small = if (compact) 54.dp else 62.dp
     Row(
-        modifier
-            .height(h)
-            .liquidGlass(radius = h / 2, interactionSource = pillInteraction)
-            .padding(horizontal = 8.dp),
+        //At rest the gap is wider than the merge distance; a pressed button grows across it
+        //(A 7% swell closes about 2-3 dp of the 12 dp gap: just under the merge distance)
+        modifier.glassGroup(mergeDistance = 10.5.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        PillButton(
-            stringResource(R.string.ui_cd_previous), capabilities.canSkipPrevious, pillInteraction, h,
-            onClick = { haptics.click(); onPrevious() },
-        ) {
-            Icon(Icons.Rounded.SkipPrevious, null, tint = ambient.content, modifier = Modifier.size(if (compact) 30.dp else 34.dp))
+        GlassControl(stringResource(R.string.ui_cd_previous), capabilities.canSkipPrevious, small, behind, onClick = { haptics.click(); onPrevious() }) {
+            Icon(Icons.Rounded.SkipPrevious, null, tint = ambient.content, modifier = Modifier.size(if (compact) 28.dp else 32.dp))
         }
-        PillButton(
-            stringResource(if (playing) R.string.ui_cd_pause else R.string.ui_cd_play), capabilities.canPlayPause, pillInteraction, h,
-            wide = true,
+        GlassControl(
+            stringResource(if (playing) R.string.ui_cd_pause else R.string.ui_cd_play), capabilities.canPlayPause, big, behind,
             onClick = { haptics.confirm(); onPlayPause() },
         ) {
             Box(contentAlignment = Alignment.Center) {
-                if (buffering) BufferingRing(ambient.accent, Modifier.size(if (compact) 52.dp else 60.dp))
-                PlayPauseGlyph({ morph.value }, ambient.content, Modifier.size(if (compact) 32.dp else 38.dp))
+                if (buffering) BufferingRing(ambient.accent, Modifier.size(big - 12.dp))
+                PlayPauseGlyph({ morph.value }, ambient.content, Modifier.size(if (compact) 30.dp else 36.dp))
             }
         }
-        PillButton(
-            stringResource(R.string.ui_cd_next), capabilities.canSkipNext, pillInteraction, h,
-            onClick = { haptics.click(); onNext() },
-        ) {
-            Icon(Icons.Rounded.SkipNext, null, tint = ambient.content, modifier = Modifier.size(if (compact) 30.dp else 34.dp))
+        GlassControl(stringResource(R.string.ui_cd_next), capabilities.canSkipNext, small, behind, onClick = { haptics.click(); onNext() }) {
+            Icon(Icons.Rounded.SkipNext, null, tint = ambient.content, modifier = Modifier.size(if (compact) 28.dp else 32.dp))
         }
     }
 }
 
+/** One round liquid glass button: grows when pressed (Quality), presses in elsewhere */
 @Composable
-private fun RowScope.PillButton(
+private fun GlassControl(
     description: String,
     enabled: Boolean,
-    pill: MutableInteractionSource,
-    height: Dp,
-    wide: Boolean = false,
+    size: Dp,
+    behind: Behind,
     onClick: () -> Unit,
     content: @Composable () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
+    val grows = LocalEffects.current == Effects.Quality
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.86f else 1f, spring(dampingRatio = 0.45f, stiffness = 700f), label = "press")
+    val scale by animateFloatAsState(if (pressed && !grows) 0.88f else 1f, spring(dampingRatio = 0.45f, stiffness = 700f), label = "press")
     val alpha by animateFloatAsState(if (enabled) 1f else 0.3f, label = "enabled")
-    //The pill's glass lights up under presses on any of its buttons
-    LaunchedEffect(interaction) { interaction.interactions.collect { pill.emit(it) } }
     Box(
         Modifier
-            .size(width = if (wide) height + 8.dp else height - 4.dp, height = height - 12.dp)
-            .clip(CircleShape)
+            .size(size)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .liquidGlass(radius = size / 2, behind = behind, interactionSource = interaction, grow = GROW_ON_PRESS_SMALL)
+            //The glass lights up and swells under the finger: no ripple on top of it
+            .then(if (grows) Modifier else Modifier.clip(CircleShape))
             .clickable(
                 interactionSource = interaction,
-                indication = ripple(bounded = true),
+                indication = if (grows) null else ripple(bounded = true),
                 enabled = enabled,
                 role = Role.Button,
                 onClick = onClick,
             )
-            .semantics { contentDescription = description }
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-                this.alpha = alpha
-            },
+            .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
-    ) { content() }
+    ) {
+        Box(Modifier.graphicsLayer { this.alpha = alpha }, contentAlignment = Alignment.Center) { content() }
+    }
 }
 
 @Composable

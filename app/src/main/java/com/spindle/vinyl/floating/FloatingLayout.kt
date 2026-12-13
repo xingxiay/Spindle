@@ -1,6 +1,7 @@
 package com.spindle.vinyl.floating
 
 import com.spindle.vinyl.core.FloatingLines
+import com.spindle.vinyl.core.LyricWord
 import kotlin.math.min
 
 /** A place in the floating lyrics: how big and how bright its words are, next to the line being sung. */
@@ -20,8 +21,11 @@ internal enum class Slot(
     Far(0.7f, 0.62f),
 }
 
-/** One row of the floating lyrics. [standIn]: in the [Slot.Current] slot but not a line being sung (the song's name, "♪"), so dimmer. */
-internal data class LyricRow(val slot: Slot, val text: String, val standIn: Boolean = false)
+/**
+ *  One row of the floating lyrics. [standIn]: in the [Slot.Current] slot but not a line being sung (the song's name, "♪"), so dimmer.
+ *  [words]: the line being sung, timed word by word by its source; the row fills as they are sung.
+ */
+internal data class LyricRow(val slot: Slot, val text: String, val standIn: Boolean = false, val words: List<LyricWord>? = null)
 
 /** Lines shown before the one being sung */
 internal val FloatingLines.before: Int

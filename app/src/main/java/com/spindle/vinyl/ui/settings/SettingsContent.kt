@@ -23,7 +23,7 @@ import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Lyrics
-import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Shield
@@ -58,6 +58,7 @@ import com.spindle.vinyl.core.Effects
 import com.spindle.vinyl.core.ListenerAccess
 import com.spindle.vinyl.ui.onboarding.BackgroundSteps
 import com.spindle.vinyl.core.PlayerState
+import com.spindle.vinyl.core.RecordDrag
 import com.spindle.vinyl.core.Rpm
 import com.spindle.vinyl.core.Settings
 import com.spindle.vinyl.core.Skin
@@ -229,10 +230,29 @@ private fun TurntablePage(d: SettingsDeps) {
             modifier = Modifier.settingAnchor(SettingItem.Tonearm),
         ) { on -> vm.update { it.copy(showTonearm = on) } }
         Divider()
-        SwitchRow(
-            Icons.Rounded.MusicNote, stringResource(R.string.ui_scratch_title), stringResource(R.string.ui_scratch_desc), s.scratchToSeek, haptics,
-            modifier = Modifier.settingAnchor(SettingItem.Scratch),
-        ) { on -> vm.update { it.copy(scratchToSeek = on) } }
+        Anchored(SettingItem.RecordDrag) {
+            RowLabel(
+                Icons.Rounded.TouchApp,
+                stringResource(R.string.ui_record_drag_title),
+                stringResource(
+                    when (s.recordDrag) {
+                        RecordDrag.Nothing -> R.string.ui_record_drag_nothing_desc
+                        RecordDrag.Scratch -> R.string.ui_record_drag_scratch_desc
+                        RecordDrag.Skip -> R.string.ui_record_drag_skip_desc
+                    }
+                ),
+            )
+            Segmented(
+                options = listOf(
+                    stringResource(R.string.ui_record_drag_nothing),
+                    stringResource(R.string.ui_record_drag_scratch),
+                    stringResource(R.string.ui_record_drag_skip),
+                ),
+                selected = RecordDrag.entries.indexOf(s.recordDrag),
+                haptics = haptics,
+                modifier = Modifier.padding(top = 10.dp, bottom = 8.dp),
+            ) { i -> vm.update { it.copy(recordDrag = RecordDrag.entries[i]) } }
+        }
     }
 }
 

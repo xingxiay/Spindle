@@ -18,9 +18,11 @@ import com.spindle.vinyl.core.Capabilities
 import com.spindle.vinyl.core.CustomActionUi
 import com.spindle.vinyl.core.ListenerAccess
 import com.spindle.vinyl.core.NowPlaying
+import com.spindle.vinyl.core.PlayQueue
 import com.spindle.vinyl.core.PlaybackSnapshot
 import com.spindle.vinyl.core.PlayerHub
 import com.spindle.vinyl.core.PlayerState
+import com.spindle.vinyl.core.QueueEntry
 import com.spindle.vinyl.core.SessionInfo
 import com.spindle.vinyl.core.SourceApp
 import com.spindle.vinyl.core.Track
@@ -112,6 +114,10 @@ internal object SessionTracker {
         var snapshot = PlaybackSnapshot(isPlaying = false, positionMs = -1, updateTimeElapsed = 0, speed = 1f)
         var capabilities = Capabilities()
         var customActions = emptyList<CustomActionUi>()
+        /** The player's queue, mapped; only the shown session keeps one (queues can be big) */
+        var queueItems = emptyList<QueueEntry>()
+        var queueTitle: CharSequence? = null
+        var queue: PlayQueue? = null
         /** elapsedRealtime of the last start of playback, 0 if never seen playing */
         var playingSince = 0L
         var optimistic: Optimistic? = null
@@ -299,6 +305,14 @@ internal object SessionTracker {
                 if (e.alive) onState(e, state)
             }
 
+            override fun onQueueChanged(queue: MutableList<MediaSession.QueueItem>?) {
+                if (e.alive) onQueue(e, queue, e.queueTitle)
+            }
+
+            override fun onQueueTitleChanged(title: CharSequence?) {
+                if (e.alive) onQueue(e, null, title, itemsChanged = false)
+            }
+
             override fun onSessionDestroyed() {
                 if (!e.alive) return
                 entries.remove(e.token)
@@ -340,7 +354,10 @@ internal object SessionTracker {
             e.artSource = null
             e.artJob?.cancel()
             e.artGeneration++
-            if (e === shown) startArtGrace()
+            if (e === shown) {
+                startArtGrace()
+                readQueue(e)
+            }
         }
         if (e === shown) resolveArt(e)
         evaluate()
@@ -358,6 +375,34 @@ internal object SessionTracker {
         evaluate()
     }
 
+    private fun onQueue(e: Entry, items: List<MediaSession.QueueItem>?, title: CharSequence?, itemsChanged: Boolean = true) {
+        e.queueTitle = title
+        //Sessions in the background keep none; they read theirs when shown (see [readQueue])
+        if (e !== shown) {
+            dropQueue(e)
+            return
+        }
+        if (itemsChanged) e.queueItems = MediaMapping.queueItems(items, e.state?.activeQueueItemId ?: PlayQueue.UNKNOWN_ID)
+        e.queue = MediaMapping.queue(e.queueItems, e.queueTitle, e.state)
+        schedulePublish()
+    }
+
+    /** Reads the queue straight from the player: when a session becomes the shown one, and on each new song (a dropped callback can't leave it stale for long). */
+    private fun readQueue(e: Entry) {
+        try {
+            e.queueTitle = e.controller.queueTitle
+            e.queueItems = MediaMapping.queueItems(e.controller.queue, e.state?.activeQueueItemId ?: PlayQueue.UNKNOWN_ID)
+        } catch (_: Exception) {
+            e.queueItems = emptyList()
+        }
+        e.queue = MediaMapping.queue(e.queueItems, e.queueTitle, e.state)
+    }
+
+    private fun dropQueue(e: Entry) {
+        e.queueItems = emptyList()
+        e.queue = null
+    }
+
     private fun updateTrack(e: Entry) {
         e.track = MediaMapping.track(e.pkg, e.source.label, e.metadata)
         e.realTitle = MediaMapping.realTitle(e.metadata)
@@ -368,6 +413,7 @@ internal object SessionTracker {
         e.snapshot = MediaMapping.snapshot(e.state, now)
         e.capabilities = MediaMapping.capabilities(e.state)
         e.customActions = MediaMapping.customActions(e.state, e.pkg)
+        e.queue = MediaMapping.queue(e.queueItems, e.queueTitle, e.state)
         if (e.snapshot.isPlaying && !wasPlaying) e.playingSince = now
     }
 
@@ -401,6 +447,8 @@ internal object SessionTracker {
         if (attached && settingsLoaded) {
             val next = choose()
             if (next !== shown) {
+                shown?.let(::dropQueue)
+                next?.let(::readQueue)
                 shown = next
                 shownController = next?.controller
                 if (next != null) {
@@ -545,6 +593,8 @@ internal object SessionTracker {
         e.controller.transportControls.sendCustomAction(action, action.extras)
     }
 
+    fun skipToQueueItem(id: Long) = withShown { it.controller.transportControls.skipToQueueItem(id) }
+
     fun selectSession(sessionId: String) {
         if (entries.values.none { it.id == sessionId }) return
         userSelectedId = sessionId
@@ -609,6 +659,7 @@ internal object SessionTracker {
         playback = e.effective,
         capabilities = e.capabilities,
         customActions = e.customActions,
+        queue = e.queue,
     )
 
     private fun infoOf(e: Entry) = SessionInfo(

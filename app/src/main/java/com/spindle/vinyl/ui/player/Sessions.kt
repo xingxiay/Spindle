@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -36,6 +37,23 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Velocity
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -82,11 +100,59 @@ import kotlin.math.sin
 
 /**
  *  A bottom sheet of heavy frosted glass, in the same window as the page so it can blur the
- *  live player behind it. Back and a tap on the scrim close it.
+ *  live player behind it. Back, a tap on the scrim, or pulling it down closes it; a list inside
+ *  hands the pull over to the sheet once it is scrolled to its top.
  */
 @Composable
-fun GlassSheet(visible: Boolean, onDismiss: () -> Unit, behind: Behind = Behind.Everything, content: @Composable ColumnScope.() -> Unit) {
+fun GlassSheet(
+    visible: Boolean,
+    onDismiss: () -> Unit,
+    behind: Behind = Behind.Everything,
+    thickness: Thickness = Thickness.Thick,
+    /** As tall as the screen allows, whatever its content (which can fill it with weight) */
+    fullHeight: Boolean = false,
+    /** Side padding and room for the navigation bar; off for content that lays out its own */
+    padded: Boolean = true,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     BackHandler(visible, onDismiss)
+    val scope = rememberCoroutineScope()
+    //How far the sheet is pulled down, px
+    val pull = remember { Animatable(0f) }
+    var height by remember { mutableStateOf(1) }
+    val flingClose = with(LocalDensity.current) { 1_200.dp.toPx() }
+    LaunchedEffect(visible) { if (visible) pull.snapTo(0f) }
+    fun dragBy(dy: Float) {
+        scope.launch { pull.snapTo((pull.value + dy).coerceAtLeast(0f)) }
+    }
+    fun release(velocity: Float) {
+        if (pull.value > height * 0.25f || (velocity > flingClose && pull.value > 0f)) onDismiss()
+        else scope.launch { pull.animateTo(0f, spring(dampingRatio = 0.86f, stiffness = 500f)) }
+    }
+    val nested = remember {
+        object : NestedScrollConnection {
+            //Pulled down: pushing back up moves the sheet before the list scrolls
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source != NestedScrollSource.UserInput || available.y >= 0f || pull.value <= 0f) return Offset.Zero
+                val used = maxOf(available.y, -pull.value)
+                dragBy(used)
+                return Offset(0f, used)
+            }
+
+            //The list is at its top and the finger keeps going down: pull the sheet
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (source != NestedScrollSource.UserInput || available.y <= 0f) return Offset.Zero
+                dragBy(available.y)
+                return Offset(0f, available.y)
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (pull.value <= 0f) return Velocity.Zero
+                release(available.y)
+                return available
+            }
+        }
+    }
     Box(Modifier.fillMaxSize()) {
         AnimatedVisibility(visible, enter = fadeIn(tween(250)), exit = fadeOut(tween(250))) {
             Box(
@@ -106,12 +172,20 @@ fun GlassSheet(visible: Boolean, onDismiss: () -> Unit, behind: Behind = Behind.
                 Modifier
                     .windowInsetsPadding(WindowInsets.statusBars)
                     .padding(top = 24.dp)
+                    .offset { IntOffset(0, pull.value.roundToInt()) }
+                    .onSizeChanged { height = it.height.coerceAtLeast(1) }
+                    .nestedScroll(nested)
+                    .draggable(
+                        orientation = Orientation.Vertical,
+                        state = rememberDraggableState { dragBy(it) },
+                        onDragStopped = { release(it) },
+                    )
                     .widthIn(max = 640.dp)
                     .fillMaxWidth()
-                    .frosted(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp), behind, Thickness.Thick)
+                    .then(if (fullHeight) Modifier.fillMaxHeight() else Modifier)
+                    .frosted(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp), behind, thickness)
                     .clickable(remember { MutableInteractionSource() }, null) {}
-                    .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(horizontal = 16.dp)
+                    .then(if (padded) Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 16.dp) else Modifier)
             ) {
                 Box(
                     Modifier

@@ -22,10 +22,12 @@ import com.spindle.vinyl.core.Lyrics
 import com.spindle.vinyl.core.LyricsHub
 import com.spindle.vinyl.core.LyricsState
 import com.spindle.vinyl.core.NowPlaying
+import com.spindle.vinyl.core.PlayQueue
 import com.spindle.vinyl.core.PlaybackSnapshot
 import com.spindle.vinyl.core.PlayerCommands
 import com.spindle.vinyl.core.PlayerHub
 import com.spindle.vinyl.core.PlayerState
+import com.spindle.vinyl.core.QueueEntry
 import com.spindle.vinyl.core.SessionInfo
 import com.spindle.vinyl.core.SourceApp
 import com.spindle.vinyl.core.Track
@@ -168,6 +170,13 @@ object DemoMode {
                 CustomActionUi("like", if (liked) "Unlike" else "Like", if (liked) R.drawable.ui_demo_heart_filled else R.drawable.ui_demo_heart, pkg),
                 CustomActionUi("shuffle", "Shuffle", 0, pkg),
             ),
+            //The songs as a queue; the podcast has none
+            queue = if (onPodcast) null else PlayQueue(
+                title = "Up next",
+                items = songs.mapIndexed { i, song -> QueueEntry(i.toLong(), song.title, song.artist, null, null) },
+                activeId = index.toLong(),
+                canSkipTo = true,
+            ),
         )
         PlayerHub.publish(
             PlayerState(
@@ -261,6 +270,9 @@ object DemoMode {
         override fun customAction(actionId: String) {
             if (actionId == "like") liked = !liked
             publish()
+        }
+        override fun skipToQueueItem(id: Long) {
+            if (!onPodcast && id in songs.indices.map(Int::toLong)) jump(id.toInt())
         }
         override fun selectSession(sessionId: String) {
             onPodcast = sessionId == "demo-2"

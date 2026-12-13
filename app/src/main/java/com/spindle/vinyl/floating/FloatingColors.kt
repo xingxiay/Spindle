@@ -12,6 +12,7 @@ import com.spindle.vinyl.ui.theme.ambientFor
 import com.spindle.vinyl.ui.theme.ensureContrast
 import com.spindle.vinyl.ui.theme.isDark
 import com.spindle.vinyl.ui.theme.toColors
+import kotlin.math.min
 
 /**
  *  Colours of the floating lyrics, shared by the overlay and its preview in settings. The words are
@@ -32,6 +33,23 @@ object FloatingColors {
         }
         return color.toArgb()
     }
+
+    /**
+     *  Clear glass, as in the app: a light tint of [panel] over the system's blur of what is behind
+     *  (the overlay can only have the window blur, no whitePoint or contrast), a lit rim and a sheen
+     *  at the top. [glass] is the opacity setting; every part fades out with it.
+     */
+    fun fillAlpha(glass: Float): Float = glass * CLEAR_TINT
+    fun rimAlpha(glass: Float): Float = RIM * min(1f, glass / SOLID_AT)
+    fun sheenAlpha(glass: Float): Float = SHEEN * min(1f, glass / SOLID_AT)
+    /** 0..1: how strong the dark halo round the words is; less is needed on a more opaque tint */
+    fun halo(glass: Float): Float = 1f - 0.6f * fillAlpha(glass)
+
+    private const val CLEAR_TINT = 0.6f
+    private const val RIM = 0.34f
+    private const val SHEEN = 0.1f
+    /** The rim and sheen are full from this opacity setting on */
+    private const val SOLID_AT = 0.3f
 
     /** ARGB of the glass behind the words, opaque: a deep shade of the album's colours ([background] sets its alpha). */
     fun panel(palette: ArtPalette?): Int {

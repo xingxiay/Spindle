@@ -1,5 +1,6 @@
 package com.spindle.vinyl.ui.lyrics
 
+import com.spindle.vinyl.ui.glass.lyricsSource
 import android.os.SystemClock
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.LinearEasing
@@ -127,7 +128,8 @@ fun rememberLyricIndex(lyrics: Lyrics?, nowPlaying: NowPlaying?): State<Int> {
 /**
  *  The lyrics view's body for every state: synced lines that follow the song, plain text,
  *  or a message (loading, not found, offline, turned off, instrumental). [bottomInset] keeps
- *  the "back to current" pill clear of anything floating over the bottom. [onRetry] looks the
+ *  the "back to current" pill clear of anything floating over the bottom; [topInset] is glass
+ *  floating over the top, which the lines run on under (messages stay below it). [onRetry] looks the
  *  song up again: "Try again" after nothing was found, "Search again" under lyrics that are wrong.
  */
 @Composable
@@ -143,7 +145,17 @@ fun LyricsBody(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     bottomInset: Dp = 0.dp,
+    /** Glass floats over the bottom [bottomInset]: let the lines run on under it instead of fading out above it */
+    underGlass: Boolean = false,
+    topInset: Dp = 0.dp,
+    /**
+     *  Applied to the lines as they appear on screen only, not as glass sees them: hides them
+     *  where glass drawn beneath this view shows them instead
+     */
+    onScreen: Modifier = Modifier,
 ) {
+    val fadeTo = if (underGlass) UNDER_GLASS_FADE else EDGE_FADE
+    val fadeFrom = if (topInset > 0.dp) UNDER_GLASS_TOP_FADE else TOP_FADE
     AnimatedContent(
         targetState = state,
         modifier = modifier,
@@ -164,12 +176,12 @@ fun LyricsBody(
                             { EqualizerBars(ambient.accent, Modifier.size(22.dp)) }
                         } else null,
                     )
-                    l.synced && nowPlaying != null -> SyncedLyrics(l, nowPlaying, showTranslation, haptics, onSeek, onRetry, bottomInset)
-                    else -> PlainLyrics(l, showTranslation, haptics, onRetry, bottomInset)
+                    l.synced && nowPlaying != null -> SyncedLyrics(l, nowPlaying, showTranslation, haptics, onSeek, onRetry, bottomInset, fadeTo, topInset, fadeFrom, onScreen)
+                    else -> PlainLyrics(l, showTranslation, haptics, onRetry, bottomInset, fadeTo, topInset, fadeFrom, onScreen)
                 }
             }
-            is LyricsState.Loading -> LyricsShimmer()
-            is LyricsState.NotFound -> {
+            is LyricsState.Loading -> Box(Modifier.padding(top = topInset)) { LyricsShimmer() }
+            is LyricsState.NotFound -> Box(Modifier.padding(top = topInset)) {
                 LyricsMessage(
                     icon = Icons.Rounded.SearchOff,
                     title = stringResource(R.string.ui_lyrics_not_found_title),
@@ -178,26 +190,26 @@ fun LyricsBody(
                     onAction = { haptics.click(); onRetry() },
                 )
             }
-            is LyricsState.Failed -> LyricsMessage(
+            is LyricsState.Failed -> Box(Modifier.padding(top = topInset)) { LyricsMessage(
                 icon = if (s.offline) Icons.Rounded.CloudOff else Icons.Rounded.ErrorOutline,
                 title = stringResource(if (s.offline) R.string.ui_lyrics_offline_title else R.string.ui_lyrics_failed_title),
                 body = stringResource(if (s.offline) R.string.ui_lyrics_offline_body else R.string.ui_lyrics_failed_body),
                 action = stringResource(R.string.ui_try_again),
                 onAction = { haptics.click(); onRetry() },
-            )
-            LyricsState.Disabled -> LyricsMessage(
+            ) }
+            LyricsState.Disabled -> Box(Modifier.padding(top = topInset)) { LyricsMessage(
                 icon = Icons.Rounded.Lyrics,
                 title = stringResource(R.string.ui_lyrics_disabled_title),
                 body = stringResource(R.string.ui_lyrics_disabled_body),
                 action = stringResource(R.string.ui_lyrics_enable),
                 onAction = { haptics.confirm(); onEnable() },
                 note = stringResource(R.string.ui_lyrics_privacy),
-            )
-            LyricsState.Idle -> LyricsMessage(
+            ) }
+            LyricsState.Idle -> Box(Modifier.padding(top = topInset)) { LyricsMessage(
                 icon = Icons.Rounded.Lyrics,
                 title = stringResource(R.string.ui_nothing_playing),
                 body = stringResource(R.string.ui_lyrics_nothing),
-            )
+            ) }
         }
     }
 }
@@ -212,27 +224,50 @@ private fun LyricsState.kind(): Any = when (this) {
     LyricsState.Idle -> "idle"
 }
 
-/** Lines dissolve at the top and bottom edges instead of being cut off */
-internal fun Modifier.fadingEdges(): Modifier = this
+/** Where the bottom fade starts: above the edge, or (lines running on under glass) right at it */
+internal const val EDGE_FADE = 0.86f
+internal const val UNDER_GLASS_FADE = 0.97f
+/** Where the top fade ends: below the edge, or (lines running on under glass) right at it */
+internal const val TOP_FADE = 0.1f
+internal const val UNDER_GLASS_TOP_FADE = 0.03f
+
+/**
+ *  Lines dissolve at the top and bottom edges instead of being cut off; the top fade ends at
+ *  [topTo], the bottom fade starts at [bottomFrom]
+ */
+internal fun Modifier.fadingEdges(bottomFrom: Float = EDGE_FADE, topTo: Float = TOP_FADE): Modifier = this
     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
     .drawWithContent {
         drawContent()
         drawRect(
-            Brush.verticalGradient(0f to Color.Transparent, 0.1f to Color.Black, 0.86f to Color.Black, 1f to Color.Transparent),
+            Brush.verticalGradient(0f to Color.Transparent, topTo to Color.Black, bottomFrom to Color.Black, 1f to Color.Transparent),
             blendMode = BlendMode.DstIn,
         )
     }
 
 /** Unsynced lyrics: just the words, to read at your own pace */
 @Composable
-private fun PlainLyrics(lyrics: Lyrics, showTranslation: Boolean, haptics: Haptics, onSearchAgain: () -> Unit, bottomInset: Dp) {
+private fun PlainLyrics(
+    lyrics: Lyrics,
+    showTranslation: Boolean,
+    haptics: Haptics,
+    onSearchAgain: () -> Unit,
+    bottomInset: Dp,
+    fadeTo: Float,
+    topInset: Dp,
+    fadeFrom: Float,
+    onScreen: Modifier,
+) {
     val ambient = LocalAmbient.current
     Column(
         Modifier
             .fillMaxSize()
-            .fadingEdges()
+            .then(onScreen)
+            //Glass over the lines shows them (as they look here, faded edges and all)
+            .lyricsSource()
+            .fadingEdges(fadeTo, fadeFrom)
             .verticalScroll(rememberScrollState())
-            .padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = bottomInset + 40.dp),
+            .padding(start = 24.dp, end = 24.dp, top = topInset + 28.dp, bottom = bottomInset + 40.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(stringResource(R.string.ui_lyrics_unsynced).uppercase(), style = Eyebrow, color = ambient.contentVariant)

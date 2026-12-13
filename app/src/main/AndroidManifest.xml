@@ -56,6 +56,22 @@
             </intent-filter>
         </activity>
 
+        <!-- "Share → Spindle": saves a shared YouTube Music playlist link, then gets out of the way -->
+        <activity
+            android:name=".playlists.ShareReceiverActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:label="@string/ui_share_label"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
         <!-- Watches the system's media sessions; needs Notification Access -->
         <service
             android:name=".media.VinylListenerService"

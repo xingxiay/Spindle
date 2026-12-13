@@ -2,6 +2,7 @@ package com.spindle.vinyl.lyrics
 
 import android.util.Log
 import com.spindle.vinyl.core.LyricLine
+import com.spindle.vinyl.core.LyricWord
 import com.spindle.vinyl.core.LyricsSourceId
 import com.spindle.vinyl.core.Track
 import kotlinx.coroutines.Dispatchers
@@ -169,7 +170,10 @@ internal class LyricsCache(private val dir: File) {
                         put(JSONArray().apply {
                             put(l.timeMs)
                             put(l.text)
-                            if (l.translation != null) put(l.translation)
+                            val words = l.words
+                            if (l.translation != null || words != null) put(l.translation ?: JSONObject.NULL)
+                            //[[start, end, text], ...]
+                            if (words != null) put(JSONArray().apply { for (w in words) put(JSONArray().put(w.startMs).put(w.endMs).put(w.text)) })
                         })
                     }
                 })
@@ -195,7 +199,11 @@ internal class LyricsCache(private val dir: File) {
                 val lines = ArrayList<LyricLine>(arr.length())
                 for (i in 0 until arr.length()) {
                     val l = arr.getJSONArray(i)
-                    lines += LyricLine(l.getLong(0), l.getString(1), if (l.length() > 2) l.getString(2) else null)
+                    val translation = if (l.length() > 2 && !l.isNull(2)) l.getString(2) else null
+                    val words = if (l.length() > 3) l.getJSONArray(3).let { ws ->
+                        (0 until ws.length()).map { j -> ws.getJSONArray(j).let { w -> LyricWord(w.getLong(0), w.getLong(1), w.getString(2)) } }
+                    } else null
+                    lines += LyricLine(l.getLong(0), l.getString(1), translation, words)
                 }
                 CacheEntry.Found(
                     ParsedLyrics(o.optBoolean("synced"), lines, o.optBoolean("instrumental")),
@@ -222,8 +230,11 @@ internal class LyricsCache(private val dir: File) {
             LyricsOvhProvider.NAME -> LyricsSourceId.LyricsOvh
             else -> null
         }
-        /** 2: LRCLIB answers are now swapped for NetEase ones with translations; drop older entries */
-        private const val VERSION = 2
+        /**
+         *  2: LRCLIB answers are now swapped for NetEase ones with translations; 3: word timing
+         *  (KRC, yrc, QRC) is kept, so older entries are dropped to be looked up again with it
+         */
+        private const val VERSION = 3
         const val MEMORY_ENTRIES = 50
         const val FOUND_TTL_MS = 60L * 24 * 60 * 60 * 1000
         const val NOT_FOUND_TTL_MS = 3L * 24 * 60 * 60 * 1000

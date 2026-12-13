@@ -42,6 +42,8 @@ interface PlayerCommands {
     fun previous()
     fun seekTo(positionMs: Long)
     fun customAction(actionId: String)
+    /** Play this item of the shown player's queue ([PlayQueue.items]) */
+    fun skipToQueueItem(id: Long)
     /** Show and control this session instead of the automatic choice */
     fun selectSession(sessionId: String)
     /** Bring the current player's own UI to the front; false if it could not be launched */
@@ -55,6 +57,7 @@ interface PlayerCommands {
         override fun previous() {}
         override fun seekTo(positionMs: Long) {}
         override fun customAction(actionId: String) {}
+        override fun skipToQueueItem(id: Long) {}
         override fun selectSession(sessionId: String) {}
         override fun openSourceApp() = false
     }

@@ -77,8 +77,13 @@
     <string name="ui_inertia_desc">像真实转盘一样逐渐加速和减速</string>
     <string name="ui_tonearm_title">唱臂</string>
     <string name="ui_tonearm_desc">随歌曲进度从外圈移向内圈</string>
-    <string name="ui_scratch_title">搓碟调整进度</string>
-    <string name="ui_scratch_desc">转动唱片即可快进或后退</string>
+    <string name="ui_record_drag_title">拖动唱片</string>
+    <string name="ui_record_drag_nothing">关闭</string>
+    <string name="ui_record_drag_scratch">搓碟</string>
+    <string name="ui_record_drag_skip">切歌</string>
+    <string name="ui_record_drag_nothing_desc">唱片不动；点按仍可播放和暂停</string>
+    <string name="ui_record_drag_scratch_desc">像真唱片一样搓碟，转动即可快进或后退</string>
+    <string name="ui_record_drag_skip_desc">顺时针转下一首，逆时针转上一首</string>
     <string name="ui_theme_title">主题</string>
     <string name="ui_theme_system">跟随系统</string>
     <string name="ui_theme_dark">深色</string>
@@ -196,7 +201,7 @@
     <string name="ui_stage_lines_all">全部</string>
     <string name="ui_cd_stage_lines">歌词行数</string>
     <string name="ui_effects_title">画面效果</string>
-    <string name="ui_effects_desc">质量优先：所有玻璃都实时模糊。平衡：只有大面板保留较轻的模糊。流畅优先：半透明玻璃、不做实时模糊，适合较旧或较慢的设备。</string>
+    <string name="ui_effects_desc">质量优先：所有玻璃都用液态玻璃（Haze Glass），边缘会折射后面的画面，按下有跟着手指的高光（Android 13 起）。平衡：所有玻璃都实时模糊。流畅优先：半透明玻璃、不做实时模糊，适合较旧或较慢的设备。</string>
     <string name="ui_effects_auto">自动</string>
     <string name="ui_effects_quality">质量优先</string>
     <string name="ui_effects_balanced">平衡</string>

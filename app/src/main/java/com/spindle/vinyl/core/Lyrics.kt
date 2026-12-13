@@ -10,7 +10,16 @@ data class LyricLine(
     val text: String,
     /** Translated line from the same source, if it has one */
     val translation: String? = null,
+    /**
+     *  When each word is sung, as the source timed it (Kugou KRC, NetEase yrc, QQ Music QRC); null
+     *  for sources that time only lines, which are never split up by guesswork. The words' texts,
+     *  in order, make up [text] exactly.
+     */
+    val words: List<LyricWord>? = null,
 )
+
+/** One word (or syllable, or character) of a line, sung from [startMs] to [endMs] */
+data class LyricWord(val startMs: Long, val endMs: Long, val text: String)
 
 data class Lyrics(
     /** The [Track.key] these lyrics belong to */

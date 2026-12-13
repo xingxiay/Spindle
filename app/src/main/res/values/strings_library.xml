@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The "up next" queue and saved YouTube Music playlists -->
+    <string name="ui_cd_library">Up next and playlists</string>
+    <string name="ui_library_queue">Up next</string>
+    <string name="ui_library_playlists">Playlists</string>
+    <string name="ui_queue_switching">Switching to “%1$s”…</string>
+    <string name="ui_queue_switched">Now playing “%1$s”</string>
+    <string name="ui_queue_failed">%1$s didn\'t switch to “%2$s”. It may not take song picks from other apps: pick it in %1$s instead.</string>
+    <string name="ui_queue_none">%1$s doesn\'t share its queue with other apps.</string>
+    <string name="ui_queue_idle">Nothing is playing. Start one of your playlists, or play something in your music app.</string>
+    <string name="ui_queue_show_playlists">Open playlists</string>
+    <string name="ui_queue_now">Playing</string>
+
+    <string name="ui_share_label">Add to Spindle playlists</string>
+    <string name="ui_playlist_source">YouTube Music</string>
+    <string name="ui_playlist_liked">Liked music</string>
+    <string name="ui_playlist_unnamed">Unnamed playlist</string>
+    <string name="ui_playlist_saving">Adding to Spindle…</string>
+    <string name="ui_playlist_added">Added “%1$s” to your Spindle playlists</string>
+    <string name="ui_playlist_already">“%1$s” is already in your playlists</string>
+    <string name="ui_playlist_err_song">That\'s a link to a song, not a playlist. Share a playlist or an album instead.</string>
+    <string name="ui_playlist_err_page">That link has no playlist in it. In YouTube Music, open the playlist or album and use its Share button.</string>
+    <string name="ui_playlist_err_save">Couldn\'t save the playlist. Try again.</string>
+    <string name="ui_queue_already">“%1$s” is playing</string>
+    <string name="ui_playlist_err_link">No YouTube Music playlist link found.</string>
+    <string name="ui_playlist_opening">Opening “%1$s” in YouTube Music…</string>
+    <string name="ui_playlist_opened_other">YouTube Music isn\'t installed, so “%1$s” opened in another app.</string>
+    <string name="ui_playlist_open_failed">Nothing on this device can open “%1$s”.</string>
+    <string name="ui_playlist_link_hint">Paste a playlist link</string>
+    <string name="ui_playlist_paste">Paste</string>
+    <string name="ui_playlist_add">Add</string>
+    <string name="ui_playlist_adding">Looking up the playlist…</string>
+    <string name="ui_playlist_add_liked">Add “Liked music”</string>
+    <string name="ui_playlist_empty">No playlists yet.</string>
+    <string name="ui_playlist_hint">In YouTube Music, open a playlist or album, tap Share and pick “Add to Spindle playlists”. Tap a playlist here to start it in YouTube Music.</string>
+    <string name="ui_playlist_open_page">Open playlist page</string>
+    <string name="ui_playlist_rename">Rename</string>
+    <string name="ui_playlist_rename_hint">Name (leave empty for its own)</string>
+    <string name="ui_playlist_move_up">Move up</string>
+    <string name="ui_playlist_move_down">Move down</string>
+    <string name="ui_playlist_delete">Remove</string>
+    <string name="ui_playlist_removed">Removed “%1$s”</string>
+    <string name="ui_undo">Undo</string>
+    <string name="ui_clipboard_empty">The clipboard has no text in it</string>
+    <string name="ui_cd_cancel">Cancel</string>
+</resources>

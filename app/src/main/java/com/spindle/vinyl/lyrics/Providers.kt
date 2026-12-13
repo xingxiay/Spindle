@@ -148,7 +148,9 @@ internal class LrclibProvider : LyricsProvider {
  *  - GET /api/cloudsearch/pc?s=&type=1&limit=10 → result.songs[] {id, name, ar[].name, al.name, dt (ms), alia[], tns[]}
  *  - fallback GET /api/search/get?s=&type=1&limit=10 → result.songs[] {id, name, artists[].name, duration, alias[], transNames[]}
  *    (/api/search/get/web returns an encrypted `result` string outside mainland China, so it isn't used)
- *  - GET /api/song/lyric?id=&lv=1&tv=1 → lrc.lyric, tlyric.lyric (translation), pureMusic / nolyric (instrumental), uncollected
+ *  - GET /api/song/lyric/v1?id=&lv=-1&kv=-1&tv=-1&rv=-1&yv=-1 → as below, plus yrc.lyric (word timing) for
+ *    the songs that have it; the older GET /api/song/lyric?id=&lv=1&tv=1 when it fails → lrc.lyric,
+ *    tlyric.lyric (translation), pureMusic / nolyric (instrumental), uncollected
  *  - GET /api/cloudsearch/pc?s=&type=100&limit=1 → result.artists[] {name, alias[], trans}: maps a
  *    romanised name to the artist ("Kenshi Yonezu" → 米津玄師), asked only when that's all that's missing
  *
@@ -286,8 +288,15 @@ internal class NeteaseProvider : LyricsProvider {
         return out
     }
 
+    /** The lyrics, with their words' timing (yrc) for songs that have it; the older endpoint when that one fails */
     private suspend fun lyric(id: Long): ParsedLyrics? {
-        val body = Http.get("$BASE/api/song/lyric?id=$id&lv=1&tv=1", HEADERS) ?: return null
+        val body = try {
+            Http.get("$BASE/api/song/lyric/v1?id=$id&lv=-1&kv=-1&tv=-1&rv=-1&yv=-1", HEADERS)
+        } catch (e: IOException) {
+            if (Http.isOffline(e)) throw e
+            Log.w(TAG, "NetEase lyric (with word timing) failed, trying the plain one: $e")
+            null
+        }?.takeIf { it.contains("\"lrc\"") } ?: Http.get("$BASE/api/song/lyric?id=$id&lv=1&tv=1", HEADERS) ?: return null
         val root = try {
             JSONObject(body)
         } catch (e: JSONException) {
@@ -300,7 +309,8 @@ internal class NeteaseProvider : LyricsProvider {
         val main = LrcParser.parse(root.optJSONObject("lrc")?.optStringOrNull("lyric"))
         if (main.lines.isEmpty()) return null
         val trans = LrcParser.parse(root.optJSONObject("tlyric")?.optStringOrNull("lyric"))
-        return LrcParser.mergeTranslation(main, trans)
+        val words = root.optJSONObject("yrc")?.optStringOrNull("lyric")?.let(WordTiming::yrc).orEmpty()
+        return WordTiming.attach(LrcParser.mergeTranslation(main, trans), words)
     }
 
     companion object {

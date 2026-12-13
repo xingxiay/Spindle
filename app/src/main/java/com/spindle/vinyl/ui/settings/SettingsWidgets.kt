@@ -1,5 +1,7 @@
 package com.spindle.vinyl.ui.settings
 
+import androidx.compose.runtime.setValue
+import com.spindle.vinyl.ui.glass.frosted
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring

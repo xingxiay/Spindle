@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_cd_library">播放队列和歌单</string>
+    <string name="ui_library_queue">接下来播放</string>
+    <string name="ui_library_playlists">我的歌单</string>
+    <string name="ui_queue_switching">正在切换到“%1$s”…</string>
+    <string name="ui_queue_switched">正在播放“%1$s”</string>
+    <string name="ui_queue_failed">%1$s 没有切换到“%2$s”。它可能不接受从其他应用点歌，可以在 %1$s 里点。</string>
+    <string name="ui_queue_none">%1$s 没有向其他应用提供播放队列。</string>
+    <string name="ui_queue_idle">现在没有在播放。可以从“我的歌单”开始，或者在音乐应用里播放。</string>
+    <string name="ui_queue_show_playlists">打开我的歌单</string>
+    <string name="ui_queue_now">正在播放</string>
+
+    <string name="ui_share_label">加入 Spindle 歌单</string>
+    <string name="ui_playlist_source">YouTube Music</string>
+    <string name="ui_playlist_liked">我喜欢的音乐</string>
+    <string name="ui_playlist_unnamed">未命名歌单</string>
+    <string name="ui_playlist_saving">正在加入 Spindle…</string>
+    <string name="ui_playlist_added">已把“%1$s”加入 Spindle 歌单</string>
+    <string name="ui_playlist_already">“%1$s”已经在歌单里了</string>
+    <string name="ui_playlist_err_song">这是单曲的链接，不是歌单。请分享歌单或专辑。</string>
+    <string name="ui_playlist_err_page">这个链接里没有歌单。请在 YouTube Music 打开歌单或专辑，用它的“分享”按钮。</string>
+    <string name="ui_playlist_err_save">歌单没能保存，请再试一次。</string>
+    <string name="ui_queue_already">正在播放的就是“%1$s”</string>
+    <string name="ui_playlist_err_link">没有找到 YouTube Music 歌单链接。</string>
+    <string name="ui_playlist_opening">正在用 YouTube Music 打开“%1$s”…</string>
+    <string name="ui_playlist_opened_other">没有安装 YouTube Music，已用其他应用打开“%1$s”。</string>
+    <string name="ui_playlist_open_failed">这台设备上没有应用能打开“%1$s”。</string>
+    <string name="ui_playlist_link_hint">粘贴歌单链接</string>
+    <string name="ui_playlist_paste">粘贴</string>
+    <string name="ui_playlist_add">添加</string>
+    <string name="ui_playlist_adding">正在查找歌单…</string>
+    <string name="ui_playlist_add_liked">添加“我喜欢的音乐”</string>
+    <string name="ui_playlist_empty">还没有歌单。</string>
+    <string name="ui_playlist_hint">在 YouTube Music 里打开歌单或专辑，点“分享”→ 选“加入 Spindle 歌单”，就会加到这里。点一下这里的歌单，会用 YouTube Music 开始播放。</string>
+    <string name="ui_playlist_open_page">打开歌单页面</string>
+    <string name="ui_playlist_rename">重命名</string>
+    <string name="ui_playlist_rename_hint">名称（留空则用原名）</string>
+    <string name="ui_playlist_move_up">上移</string>
+    <string name="ui_playlist_move_down">下移</string>
+    <string name="ui_playlist_delete">删除</string>
+    <string name="ui_playlist_removed">已删除“%1$s”</string>
+    <string name="ui_undo">撤销</string>
+    <string name="ui_clipboard_empty">剪贴板里没有文字</string>
+    <string name="ui_cd_cancel">取消</string>
+</resources>

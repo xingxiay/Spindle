@@ -43,6 +43,9 @@ class SettingsCodecTest {
         is Enum<*> -> v.javaClass.enumConstants!!.first { it != v }
         is String -> if (v == "ja") "ko" else "ja"
         is Set<*> -> setOf("com.example.player")
+        //The saved playlists (empty by default): a couple, one renamed
+        is List<*> if (v.isEmpty() || v.first() is SavedPlaylist) ->
+            listOf(SavedPlaylist("PLabc_123-x", "Road trip | 自驾", "https://i.ytimg.com/vi/x/hq.jpg"), SavedPlaylist(Playlists.LIKED, "Mine", renamed = true))
         //The lyrics sources: another order, one switched off
         is List<*> -> LyricsSources.normalize(listOf(SourcePref(Netease, true), SourcePref(Lrclib, false))).let { if (it == v) LyricsSources.DEFAULT else it }
         else -> error("SettingsCodecTest doesn't know how to vary a ${v?.javaClass}: teach it")

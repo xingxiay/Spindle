@@ -1,5 +1,7 @@
 package com.spindle.vinyl.ui.player
 
+import com.spindle.vinyl.core.Effects
+import com.spindle.vinyl.ui.glass.LocalEffects
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -40,6 +42,7 @@ import com.spindle.vinyl.ui.color
 import com.spindle.vinyl.ui.message
 import com.spindle.vinyl.ui.glass.liquidGlass
 import com.spindle.vinyl.ui.glass.frosted
+import com.spindle.vinyl.ui.glass.GROW_ON_PRESS
 import com.spindle.vinyl.ui.glass.Thickness
 import com.spindle.vinyl.ui.theme.Eyebrow
 import com.spindle.vinyl.ui.theme.LocalAmbient
@@ -78,11 +81,14 @@ fun IdlePanel(
         )
         Spacer(Modifier.height(20.dp))
         val interaction = remember { MutableInteractionSource() }
+        val grows = LocalEffects.current == Effects.Quality
         Row(
             Modifier
                 .height(60.dp)
                 .liquidGlass(30.dp, body = { ambient.accent.copy(alpha = 0.22f) }, interactionSource = interaction)
-                .clickable(interaction, ripple(), role = Role.Button) { haptics.confirm(); onResume() }
+                //Liquid glass (Quality) answers the press by growing; a ripple elsewhere
+                .then(if (grows) Modifier else Modifier.clip(RoundedCornerShape(30.dp)))
+                .clickable(interaction, if (grows) null else ripple(), role = Role.Button) { haptics.confirm(); onResume() }
                 .padding(horizontal = 26.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -118,11 +124,14 @@ fun IdlePanel(
 private fun AppTile(app: MusicApp, onClick: () -> Unit) {
     val ambient = LocalAmbient.current
     val icon = rememberAppIcon(app.packageName)
+    val interaction = remember { MutableInteractionSource() }
+    val grows = LocalEffects.current == Effects.Quality
     Column(
         Modifier
             .width(84.dp)
-            .frosted(RoundedCornerShape(22.dp), thickness = Thickness.UltraThin)
-            .clickable(role = Role.Button, onClickLabel = app.label, onClick = onClick)
+            .frosted(RoundedCornerShape(22.dp), thickness = Thickness.UltraThin, interactionSource = interaction, grow = GROW_ON_PRESS)
+            .then(if (grows) Modifier else Modifier.clip(RoundedCornerShape(22.dp)))
+            .clickable(interaction, if (grows) null else ripple(), role = Role.Button, onClickLabel = app.label, onClick = onClick)
             .padding(vertical = 12.dp, horizontal = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

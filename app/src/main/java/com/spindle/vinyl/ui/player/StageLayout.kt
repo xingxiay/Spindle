@@ -275,7 +275,7 @@ private fun StageText(ui: PlayerUi, np: NowPlaying?, lines: StageLines, lyricSca
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
             )
             //Sing along: the current line
-            else -> LyricTicker(synced, np, onOpen = null, centered = centered, scale = lyricScale, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
+            else -> LyricTicker(synced, np, onOpen = null, centered = centered, scale = lyricScale, wordByWord = true, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
         }
     }
 }

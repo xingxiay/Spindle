@@ -185,7 +185,7 @@ internal object Krc {
     }
 
     /**
-     *  Line-level synced lyrics (word timing dropped), with the type-1 translation under each line
+     *  Synced lyrics with each line's word timing, and the type-1 translation under each line
      *  when it has exactly one row per lyric line (otherwise they can't be paired safely).
      */
     fun parse(krc: String): ParsedLyrics {
@@ -210,8 +210,10 @@ internal object Krc {
         }
         val prefix = offset?.let { "$it\n" } ?: ""
         val lyrics = LrcParser.parse(prefix + main)
-        val tr = translation(language, stamps) ?: return lyrics
-        return LrcParser.mergeTranslation(lyrics, LrcParser.parse(prefix + tr), toleranceMs = 0)
+        //Then each line's words, timed as Kugou timed them
+        val words = WordTiming.krc(krc)
+        val tr = translation(language, stamps) ?: return WordTiming.attach(lyrics, words)
+        return WordTiming.attach(LrcParser.mergeTranslation(lyrics, LrcParser.parse(prefix + tr), toleranceMs = 0), words)
     }
 
     /** The type-1 translation as LRC on the lyric lines' own timestamps, or null. */

@@ -27,6 +27,9 @@ enum class DiscStyle { Classic, Tinted, Clear }
 
 enum class ThemeMode { System, Dark, Light }
 
+/** What dragging the record round does: nothing (Off; taps still play and pause), scratch it (scrubbing through the song), or turn it to the next or previous song */
+enum class RecordDrag { Nothing, Scratch, Skip }
+
 /**
  *  The look of the app as a whole: backdrop, colours, glass tint and the turntable's plinth.
  *  Album follows the album art (and [ThemeMode]); the others are fixed, designed looks.
@@ -138,8 +141,8 @@ data class Settings(
     /** Spin up / spin down like a real platter instead of starting and stopping instantly */
     val inertia: Boolean = true,
     val showTonearm: Boolean = true,
-    /** Drag the record round to scrub through the song */
-    val scratchToSeek: Boolean = true,
+    /** Scratching also scrubs through the song, when the player can seek */
+    val recordDrag: RecordDrag = RecordDrag.Scratch,
     val keepScreenOn: Boolean = false,
     /** OLED burn-in protection: pixel shift, idle button fade, idle dim (see [BurnIn]). Off by default: OLED can't be detected */
     val oledProtection: Boolean = false,
@@ -180,6 +183,8 @@ data class Settings(
     val floatingWidth: Float = 1f,
     /** The first-run guide was gone through to the end (it shows until then, even with access on) */
     val onboardingDone: Boolean = false,
+    /** Playlists saved to start from Spindle, in the user's order (see [Playlists]) */
+    val savedPlaylists: List<SavedPlaylist> = emptyList(),
 ) {
     /** Translations are shown under the lyrics */
     val lyricsTranslation: Boolean get() = translateToChinese
@@ -218,7 +223,7 @@ internal object SettingsCodec {
         val disc = stringPreferencesKey("disc_style")
         val inertia = booleanPreferencesKey("inertia")
         val tonearm = booleanPreferencesKey("show_tonearm")
-        val scratch = booleanPreferencesKey("scratch_to_seek")
+        val recordDrag = stringPreferencesKey("record_drag")
         val screenOn = booleanPreferencesKey("keep_screen_on")
         val oled = booleanPreferencesKey("oled_protection")
         val ambient = floatPreferencesKey("ambient_strength")
@@ -251,6 +256,7 @@ internal object SettingsCodec {
         val floatingLines = stringPreferencesKey("floating_lines")
         val floatingWidth = floatPreferencesKey("floating_width")
         val onboardingDone = booleanPreferencesKey("onboarding_done")
+        val savedPlaylists = stringPreferencesKey("saved_playlists")
     }
 
     fun write(prefs: MutablePreferences, s: Settings) {
@@ -260,7 +266,7 @@ internal object SettingsCodec {
         prefs[K.disc] = s.discStyle.name
         prefs[K.inertia] = s.inertia
         prefs[K.tonearm] = s.showTonearm
-        prefs[K.scratch] = s.scratchToSeek
+        prefs[K.recordDrag] = s.recordDrag.name
         prefs[K.screenOn] = s.keepScreenOn
         prefs[K.oled] = s.oledProtection
         prefs[K.ambient] = s.ambientStrength
@@ -289,6 +295,7 @@ internal object SettingsCodec {
         prefs[K.floatingLines] = s.floatingLines.name
         prefs[K.floatingWidth] = s.floatingWidth
         prefs[K.onboardingDone] = s.onboardingDone
+        prefs[K.savedPlaylists] = Playlists.encode(Playlists.normalize(s.savedPlaylists))
     }
 
     fun read(prefs: Preferences): Settings = prefs.toSettings()
@@ -316,7 +323,7 @@ internal object SettingsCodec {
             discStyle = this[K.disc]?.let { n -> DiscStyle.entries.firstOrNull { it.name == n } } ?: d.discStyle,
             inertia = this[K.inertia] ?: d.inertia,
             showTonearm = this[K.tonearm] ?: d.showTonearm,
-            scratchToSeek = this[K.scratch] ?: d.scratchToSeek,
+            recordDrag = this[K.recordDrag]?.let { n -> RecordDrag.entries.firstOrNull { it.name == n } } ?: d.recordDrag,
             keepScreenOn = this[K.screenOn] ?: d.keepScreenOn,
             oledProtection = this[K.oled] ?: d.oledProtection,
             ambientStrength = this[K.ambient] ?: d.ambientStrength,
@@ -343,6 +350,7 @@ internal object SettingsCodec {
             floatingLines = this[K.floatingLines]?.let { n -> FloatingLines.entries.firstOrNull { it.name == n } } ?: d.floatingLines,
             floatingWidth = (this[K.floatingWidth] ?: d.floatingWidth).coerceIn(0f, 1f),
             onboardingDone = this[K.onboardingDone] ?: d.onboardingDone,
+            savedPlaylists = Playlists.decode(this[K.savedPlaylists]),
         )
     }
 }

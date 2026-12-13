@@ -1,5 +1,14 @@
 package com.spindle.vinyl.ui.turntable
 
+import com.spindle.vinyl.ui.glass.frosted
+import com.spindle.vinyl.ui.glass.Thickness
+import com.spindle.vinyl.ui.glass.Behind
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.Matrix
@@ -35,13 +44,16 @@ import kotlin.math.exp
 import kotlin.math.sin
 
 /**
- *  The turntable's body under the record, as each skin builds it: Album has none (the record
- *  floats in the album's light); the others sit on a slab with a platter. Drawn in the deck's
- *  square ([geometry] is in its pixels), only again when the record moves over for the arm.
+ *  The turntable's body under the record, as each skin builds it: Album, a slab of glass over
+ *  the album's light; the others a slab with a platter. Drawn in the deck's square ([geometry]
+ *  is in its pixels), only again when the record moves over for the arm.
  */
 @Composable
 fun Plinth(skin: Skin, geometry: () -> DeckGeometry, modifier: Modifier = Modifier) {
-    if (skin == Skin.Album) return
+    if (skin == Skin.Album) {
+        GlassPlinth(modifier)
+        return
+    }
     val ambient = LocalAmbient.current
     val wood by produceState(if (skin == Skin.Walnut) WoodTexture.peek() else null, skin) {
         if (skin == Skin.Walnut && value == null) value = withContext(Dispatchers.Default) { WoodTexture.obtain() }
@@ -235,6 +247,23 @@ private class SlabLook(
                 platterShadow = 0.4f,
             )
         }
+    }
+}
+
+/**
+ *  Album's plinth: the same slab as the other skins' (inset, rounded), made of the app's glass, so
+ *  the album's colours show through it. It is part of the turntable, so only the backdrop is behind it.
+ */
+@Composable
+private fun GlassPlinth(modifier: Modifier) {
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val side = minOf(maxWidth, maxHeight)
+        Box(
+            Modifier
+                .size(side)
+                .padding(side * 0.012f)
+                .frosted(RoundedCornerShape(side * 0.05f), Behind.Backdrop, Thickness.UltraThin)
+        )
     }
 }
 

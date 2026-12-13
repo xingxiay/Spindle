@@ -6,6 +6,8 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Shader
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.text.TextPaint
@@ -14,6 +16,8 @@ import android.util.TypedValue
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 import androidx.core.graphics.ColorUtils
+import com.spindle.vinyl.core.LyricWord
+import com.spindle.vinyl.ui.lyrics.sungChars
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -45,8 +49,15 @@ internal class LyricLinesView(context: Context) : View(context) {
     private var progress = 1f
     private var animator: ValueAnimator? = null
 
-    /** A row fitted to the width: [text] cut short if need be, at the [size] actually used */
-    private class Fitted(val row: LyricRow, val text: CharSequence, val size: Float)
+    /** Where the song is, for a row filled word by word; [running] while it plays */
+    private var clock: (() -> Long)? = null
+    private var running = false
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    /** A row fitted to the width: [text] cut short if need be, at the [size] actually used; [starts]: where its words begin in it */
+    private class Fitted(val row: LyricRow, val text: CharSequence, val size: Float) {
+        val starts: List<Int>? = row.words?.runningFold(0) { at, w -> at + w.text.length }
+    }
 
     private class Frame(val rows: List<LyricRow>, val fitted: List<Fitted>)
 
@@ -65,12 +76,20 @@ internal class LyricLinesView(context: Context) : View(context) {
         strongPaint.getFontMetrics(strongMetrics)
         softPaint.getFontMetrics(softMetrics)
         textColor = color
-        halo = 1f - 0.6f * background
+        halo = FloatingColors.halo(background)
         if (resized) {
             requestLayout()
             refit()
         }
         invalidate()
+    }
+
+    /** Where the song is now, and whether it is moving: a row with words fills as they are sung. */
+    fun setClock(position: () -> Long, playing: Boolean) {
+        clock = position
+        val was = running
+        running = playing
+        if (was != playing) invalidate()
     }
 
     /** Shows [rows]; with [animate], the previous ones make way for them. */
@@ -150,8 +169,51 @@ internal class LyricLinesView(context: Context) : View(context) {
             val rowH = rowHeight(slot)
             val scale = f.size / paint.textSize
             val baseline = tops[i] + dy + (rowH - metrics.height() * scale) / 2f - metrics.ascent * scale
-            drawRow(canvas, f.text, f.size, paint, colorFor(f.row), slot, x, baseline, alpha)
+            val words = f.row.words
+            val starts = f.starts
+            val t = clock?.invoke()
+            if (words != null && starts != null && t != null && f.row.slot == Slot.Current) drawSung(canvas, f, words, starts, t, paint, x, baseline, alpha)
+            else drawRow(canvas, f.text, f.size, paint, colorFor(f.row), slot, x, baseline, alpha)
         }
+    }
+
+    /**
+     *  The line being sung, filled word by word: all of it in [UNSUNG_DIM] first, then the part
+     *  sung so far in full colour, softened at its edge. It redraws [SUNG_FRAME_MS] apart while a
+     *  word is under way (not every frame: it's a window over other apps), and not at all between.
+     */
+    private fun drawSung(canvas: Canvas, f: Fitted, words: List<LyricWord>, starts: List<Int>, t: Long, paint: TextPaint, x: Float, baseline: Float, alpha: Float) {
+        val text = f.text
+        drawRow(canvas, text, f.size, paint, ColorUtils.blendARGB(textColor, UNSUNG_TOWARDS, UNSUNG_DIM), Slot.Current, x, baseline, alpha)
+        //A row cut short with "…" fills no further than the words it shows
+        val sung = sungChars(words, starts, t).coerceAtMost(text.length.toFloat())
+        if (sung > 0f) {
+            val base = paint.textSize
+            paint.textSize = f.size
+            val left = x - paint.measureText(text, 0, text.length) / 2f
+            val i = sung.toInt()
+            val reached = left + paint.measureText(text, 0, i) +
+                if (i < text.length) paint.measureText(text, i, i + 1) * (sung - i) else 0f
+            val half = SUNG_FEATHER_DP * density / 2f
+            fill.set(paint)
+            fill.style = Paint.Style.FILL
+            //A soft glow of its own colour, so the sung part stands out from the rest
+            fill.setShadowLayer(SUNG_GLOW_DP * density, 0f, 0f, ColorUtils.setAlphaComponent(textColor, (255 * SUNG_GLOW_ALPHA * alpha).roundToInt()))
+            fill.shader = LinearGradient(reached - half, 0f, reached + half, 0f, textColor, textColor and 0x00FFFFFF, Shader.TileMode.CLAMP)
+            fill.alpha = (Color.alpha(textColor) * alpha).roundToInt()
+            canvas.save()
+            canvas.clipRect(0f, 0f, reached + half, height.toFloat())
+            canvas.drawText(text, 0, text.length, x, baseline, fill)
+            canvas.restore()
+            fill.shader = null
+            fill.clearShadowLayer()
+            paint.textSize = base
+        }
+        if (!running || leaving != null) return
+        //Next: soon while a word is being sung, at the next word's start in a pause, never once the line is done
+        val next = words.firstOrNull { it.endMs > t } ?: return
+        val wait = if (t < next.startMs) next.startMs - t else SUNG_FRAME_MS
+        postInvalidateDelayed(wait.coerceIn(SUNG_FRAME_MS, 60_000L))
     }
 
     /** One row: a thin dark outline under the words, then the words with a soft shadow. */
@@ -246,5 +308,13 @@ internal class LyricLinesView(context: Context) : View(context) {
         const val OUTLINE_ALPHA = 0.5f
         const val SHADOW_ALPHA = 0.85f
         const val TRANSITION_MS = 360L
+        /** The words still to come in the line being sung go this far toward [UNSUNG_TOWARDS]: well apart from the sung ones */
+        const val UNSUNG_DIM = 0.58f
+        val UNSUNG_TOWARDS = Color.rgb(92, 92, 100)
+        const val SUNG_GLOW_DP = 5f
+        const val SUNG_GLOW_ALPHA = 0.55f
+        const val SUNG_FEATHER_DP = 12f
+        /** About 30 a second: smooth enough for a fill, light enough for a window that's always up */
+        const val SUNG_FRAME_MS = 33L
     }
 }

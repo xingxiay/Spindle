@@ -208,7 +208,7 @@ private fun FloatingPreview(s: Settings, palette: ArtPalette?, size: Float, widt
     val text = Color(FloatingColors.text(s.floatingColor, palette, s.skin))
     val panel = Color(FloatingColors.panel(palette))
     val density = LocalDensity.current
-    val halo = 1f - 0.6f * glass
+    val halo = FloatingColors.halo(glass)
     val shadow = with(density) { Shadow(Color.Black.copy(alpha = 0.85f * maxOf(halo, 0.5f)), Offset(0f, 1.dp.toPx()), 4.dp.toPx()) }
     val shape = RoundedCornerShape(22.dp)
     //The screen less the window's margins, as LyricsWindow leaves them
@@ -234,8 +234,10 @@ private fun FloatingPreview(s: Settings, palette: ArtPalette?, size: Float, widt
             Modifier
                 .fillMaxWidth(share)
                 .clip(shape)
-                .background(panel.copy(alpha = glass))
-                .border(0.5.dp, Color.White.copy(alpha = 0.22f * glass), shape)
+                //Clear glass as the overlay draws it (see FloatingColors.fillAlpha), less the blur of what's behind
+                .background(panel.copy(alpha = FloatingColors.fillAlpha(glass)))
+                .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = FloatingColors.sheenAlpha(glass)), Color.Transparent)))
+                .border(0.5.dp, Color.White.copy(alpha = FloatingColors.rimAlpha(glass)), shape)
                 .padding(horizontal = 18.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp),

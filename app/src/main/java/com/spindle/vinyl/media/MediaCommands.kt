@@ -36,6 +36,8 @@ internal class MediaCommands(private val context: Context) : PlayerCommands {
 
     override fun customAction(actionId: String) = onMain { SessionTracker.customAction(actionId) }
 
+    override fun skipToQueueItem(id: Long) = onMain { SessionTracker.skipToQueueItem(id) }
+
     override fun selectSession(sessionId: String) = onMain { SessionTracker.selectSession(sessionId) }
 
     /** Synchronous by contract, so it reads the shown controller directly (binder calls are thread-safe). */

@@ -67,7 +67,7 @@ import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Lyrics
-import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Opacity
 import androidx.compose.material.icons.rounded.Palette
@@ -98,12 +98,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.DisposableEffect
+import com.spindle.vinyl.ui.player.GlassSheet
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
@@ -151,13 +157,14 @@ import dev.chrisbanes.haze.HazeSourceSelection
 import dev.chrisbanes.haze.hazeSource
 
 /**
- *  Settings as a full-height pane of thick frosted glass over the (receding) player, with a
- *  progressive blur under the title so the list scrolls away beneath it.
+ *  Settings as a full-height sheet of thick frosted glass over the (receding) player, pulled
+ *  down to close like the other sheets, with a progressive blur under the title so the list
+ *  scrolls away beneath it.
  *
  *  Two levels: a home page (a search field over the list of categories, or the matching options
  *  while something is typed) and one page per [SettingsCategory]. Back goes up a level (or clears
- *  the search), then closes. The open page and the search survive rotation; closing Settings, or
- *  opening it from App info or the Quick Settings tile, starts again from the home page.
+ *  the search), then closes. Closed, it remembers where it was ([SettingsMemory]) and opens there
+ *  again; opening it from App info or the Quick Settings tile starts from the home page.
  */
 @Composable
 fun SettingsPage(
@@ -169,30 +176,23 @@ fun SettingsPage(
     notificationsAllowed: Boolean,
     onRequestNotifications: () -> Unit,
 ) {
-    AnimatedVisibility(
-        visible,
-        enter = slideInVertically(spring(dampingRatio = 0.88f, stiffness = 340f)) { it / 5 } + fadeIn(tween(220)),
-        exit = slideOutVertically(tween(220)) { it / 6 } + fadeOut(tween(200)),
-    ) {
-        CompositionLocalProvider(LocalEffects provides settingsEffects(LocalEffects.current)) {
+    val memory = vm.settingsMemory
+    //Asked for from outside (open or not): back to the home page. Before anything reads the page,
+    //so it opens there rather than flicking over from where it was left
+    if (vm.settingsHomeRequests != memory.seenHomeRequests) {
+        memory.seenHomeRequests = vm.settingsHomeRequests
+        memory.goHome()
+    }
+    var widgets by rememberSaveable { mutableStateOf(false) }
+    CompositionLocalProvider(LocalEffects provides settingsEffects(LocalEffects.current)) {
+        val haptics = rememberHaptics(settings.haptics)
+        GlassSheet(visible = visible, onDismiss = onClose, behind = Behind.Everything, thickness = Thickness.Thick, fullHeight = true, padded = false) {
             val haze = LocalHaze.current
-            val haptics = rememberHaptics(settings.haptics)
             val focusManager = LocalFocusManager.current
-            var widgets by rememberSaveable { mutableStateOf(false) }
-            var page by rememberSaveable { mutableStateOf<SettingsCategory?>(null) }
-            var query by rememberSaveable { mutableStateOf("") }
+            var page by memory::page
+            var query by memory::query
             //The search result picked: its page scrolls to it and lights it up
             var reveal by remember { mutableStateOf<SettingItem?>(null) }
-            //Asked for from outside while already open: back to the home page
-            var seenHome by rememberSaveable { mutableIntStateOf(vm.settingsHomeRequests) }
-            LaunchedEffect(vm.settingsHomeRequests) {
-                if (vm.settingsHomeRequests != seenHome) {
-                    seenHome = vm.settingsHomeRequests
-                    page = null
-                    query = ""
-                    reveal = null
-                }
-            }
             BackHandler(visible) {
                 when {
                     page != null -> {
@@ -203,21 +203,22 @@ fun SettingsPage(
                     else -> onClose()
                 }
             }
-            val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+            //The sheet starts under the status bar, with its handle: nothing to clear at the top
+            val top = 0.dp
             val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             val deps = SettingsDeps(vm, settings, state, notificationsAllowed, onRequestNotifications, haptics) { widgets = true }
             val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-            //Kept out here: back from a page (or a search result) lands where the list was left
-            val homeScroll = rememberScrollState()
+            //Kept out here (and while closed): back from a page lands where the list was left
+            val homeScroll = memory.homeScroll
             Box(
                 Modifier
-                    .fillMaxSize()
-                    .frosted(RectangleShape, Behind.Everything, Thickness.Thick, edge = false)
-                    .clickable(interactionSource = null, indication = null) {}
+                    .weight(1f)
+                    .fillMaxWidth()
             ) {
                 Box(
                     Modifier
                         .fillMaxSize()
+                        .underTitle()
                         //Only blur needs the list recorded as a source; Smooth has none
                         .then(if (LocalEffects.current != Effects.Smooth) Modifier.hazeSource(haze, zIndex = 3f, key = SETTINGS_KEY) else Modifier)
                 ) {
@@ -241,7 +242,8 @@ fun SettingsPage(
                                 page = category
                             }
                         } else {
-                            val scroll = rememberScrollState()
+                            val scroll = rememberScrollState(memory.pageScrolls[p] ?: 0)
+                            DisposableEffect(p) { onDispose { memory.pageScrolls[p] = scroll.value } }
                             val focus = remember { SettingsFocus() }
                             RevealSetting(focus, scroll, reveal?.takeIf { it.category == p }) { reveal = null }
                             PageColumn(scroll, top, bottom, Modifier.settingsFocusRoot(focus)) {
@@ -253,33 +255,25 @@ fun SettingsPage(
                     }
                 }
                 TitleBar(page, haptics, onBack = { page = null; reveal = null }, onClose = { haptics.click(); onClose() })
-                WidgetGallerySheet(visible = widgets, haptics = haptics, onDismiss = { widgets = false })
             }
         }
+        //Over the whole screen, not inside the sheet
+        WidgetGallerySheet(visible = visible && widgets, haptics = haptics, onDismiss = { widgets = false })
     }
 }
 
-/** Title bar: progressive blur of the list scrolling under it, the page's name and the way back */
+/** Title bar: the page's name and the way back, over the list fading out beneath it */
 @Composable
 private fun TitleBar(page: SettingsCategory?, haptics: Haptics, onBack: () -> Unit, onClose: () -> Unit) {
     val ambient = LocalAmbient.current
     Row(
         Modifier
             .fillMaxWidth()
-            .scrollEdgeBlur(HazeSourceSelection.All)
-            //A tinted fade too, so the title reads well even where blur is unavailable (API < 31)
-            .background(
-                Brush.verticalGradient(
-                    0f to ambient.glass.copy(alpha = 0.85f),
-                    0.6f to ambient.glass.copy(alpha = 0.55f),
-                    1f to Color.Transparent,
-                )
-            )
+            //No band behind it: the list fades out on its way under it instead (see underTitle)
             .padding(bottom = 22.dp)
             .blockTouches()
-            .windowInsetsPadding(WindowInsets.statusBars)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-            .padding(start = if (page != null) 12.dp else 24.dp, end = 12.dp, top = 8.dp),
+            .padding(start = if (page != null) 12.dp else 24.dp, end = 12.dp, top = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (page != null) {
@@ -300,6 +294,22 @@ private fun TitleBar(page: SettingsCategory?, haptics: Haptics, onBack: () -> Un
     }
 }
 
+/** Where a page's list starts: under the title bar */
+private val TITLE_ROOM = 76.dp
+
+/**
+ *  The list fades out as it scrolls up under the title bar: gone by the title, whole again where
+ *  the list starts, so the title needs nothing drawn behind it
+ */
+private fun Modifier.underTitle(): Modifier = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val clear = (TITLE_ROOM - 22.dp).toPx()
+        val whole = TITLE_ROOM.toPx()
+        drawRect(Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = clear, endY = whole), blendMode = BlendMode.DstIn)
+    }
+
 /** One page's scrolling list: under the title bar, at most 640 dp wide, clear of the system bars */
 @Composable
 private fun PageColumn(scroll: ScrollState, top: Dp, bottom: Dp, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
@@ -308,7 +318,7 @@ private fun PageColumn(scroll: ScrollState, top: Dp, bottom: Dp, modifier: Modif
             .fillMaxSize()
             .verticalScroll(scroll)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-            .padding(top = top + 76.dp, bottom = bottom + 28.dp),
+            .padding(top = top + TITLE_ROOM, bottom = bottom + 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(
@@ -559,7 +569,7 @@ private val SettingItem.icon: ImageVector
         SettingItem.CoverSize -> Icons.Rounded.PhotoSizeSelectLarge
         SettingItem.Inertia -> Icons.Rounded.Gesture
         SettingItem.Tonearm -> Icons.Rounded.Straighten
-        SettingItem.Scratch -> Icons.Rounded.MusicNote
+        SettingItem.RecordDrag -> Icons.Rounded.TouchApp
         SettingItem.ShowLyrics -> Icons.Rounded.Lyrics
         SettingItem.Sources -> Icons.Rounded.SwapVert
         SettingItem.Translate -> Icons.Rounded.Translate

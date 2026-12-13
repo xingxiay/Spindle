@@ -78,8 +78,13 @@
     <string name="ui_inertia_desc">Spin up and wind down like a real platter</string>
     <string name="ui_tonearm_title">Tonearm</string>
     <string name="ui_tonearm_desc">Follows the song from the outer groove inwards</string>
-    <string name="ui_scratch_title">Scratch to seek</string>
-    <string name="ui_scratch_desc">Turn the record to move through the song</string>
+    <string name="ui_record_drag_title">Drag the record</string>
+    <string name="ui_record_drag_nothing">Off</string>
+    <string name="ui_record_drag_scratch">Scratch</string>
+    <string name="ui_record_drag_skip">Change song</string>
+    <string name="ui_record_drag_nothing_desc">The record stays put; tapping it still plays and pauses</string>
+    <string name="ui_record_drag_scratch_desc">Turn it to move through the song, like scratching a real record</string>
+    <string name="ui_record_drag_skip_desc">Turn it clockwise for the next song, back for the previous one</string>
     <string name="ui_theme_title">Theme</string>
     <string name="ui_theme_system">System</string>
     <string name="ui_theme_dark">Dark</string>
@@ -200,7 +205,7 @@
     <string name="ui_stage_lines_all">All</string>
     <string name="ui_cd_stage_lines">Lyrics lines</string>
     <string name="ui_effects_title">Effects</string>
-    <string name="ui_effects_desc">Quality: live blur on all glass. Balanced: lighter blur on the big panels only. Smooth: tinted glass, no live blur — best for older or slower devices.</string>
+    <string name="ui_effects_desc">Quality: all glass is liquid glass (Haze Glass), bending what is behind it at the edges and lighting up under your finger (Android 13 and later). Balanced: live blur on all glass. Smooth: tinted glass, no live blur — best for older or slower devices.</string>
     <string name="ui_effects_auto">Auto</string>
     <string name="ui_effects_quality">Quality</string>
     <string name="ui_effects_balanced">Balanced</string>

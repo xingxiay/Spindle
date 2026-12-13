@@ -1,5 +1,6 @@
 package com.spindle.vinyl.ui.player
 
+import com.spindle.vinyl.ui.glass.Thickness
 import androidx.compose.runtime.snapshotFlow
 import com.spindle.vinyl.core.Effects
 import com.spindle.vinyl.ui.glass.LocalEffects
@@ -45,7 +46,7 @@ import com.spindle.vinyl.ui.util.MusicApp
 import com.spindle.vinyl.ui.util.rememberHaptics
 import kotlinx.coroutines.delay
 
-enum class PlayerSheet { None, Sessions, Settings }
+enum class PlayerSheet { None, Sessions, Library, Settings }
 
 /** Everything the layouts need, gathered once */
 internal class PlayerUi(
@@ -81,6 +82,9 @@ fun PlayerScreen(
     val scrub = remember { mutableStateOf<Long?>(null) }
     val direction = remember { SlideDirection() }
     var sheet by rememberSaveable { mutableStateOf(PlayerSheet.None) }
+    //The sheet last opened, kept while it slides away (the player's look follows it until it's gone)
+    var lastSheet by remember { mutableStateOf(PlayerSheet.None) }
+    if (sheet != PlayerSheet.None) lastSheet = sheet
     var lyricsOpen by rememberSaveable { mutableStateOf(false) }
     val rawLyrics by LyricsHub.state.collectAsStateWithLifecycle()
     val lyrics = effectiveLyrics(rawLyrics, state.nowPlaying, settings.lyricsEnabled)
@@ -130,16 +134,14 @@ fun PlayerScreen(
                         translationX = burnIn.shiftX.toFloat()
                         translationY = burnIn.shiftY.toFloat()
                     }
+                    //(Settings is a sheet now, the player showing above it: it is drawn under it too)
                     val r = recede.value
                     val s = 1f - 0.06f * r
                     scaleX = s
                     scaleY = s
-                    //With real blur (API 31+) the settled Settings pane is opaque and its glass samples
-                    //the haze sources directly: stop drawing, and blurring, a player nobody can see
                     val blurs = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-                    val covered = blurs && sheet == PlayerSheet.Settings && r == 1f
-                    alpha = if (covered) 0f else 1f
-                    val blur = if (blurs && r > 0.01f && !covered) (10 * r).dp.toPx() else 0f
+                    //The playlists sheet is glass the player should be seen through, sharp: no blur behind it
+                    val blur = if (blurs && r > 0.01f && lastSheet != PlayerSheet.Library) (10 * r).dp.toPx() else 0f
                     renderEffect = if (blur > 0f) BlurEffect(blur, blur, TileMode.Clamp) else null
                     clip = blur > 0f
                 }
@@ -166,6 +168,10 @@ fun PlayerScreen(
                 },
                 onHide = { s, hide -> vm.setHidden(s.source.packageName, hide) },
             )
+        }
+        //Thinner glass than the other sheets: the player shows through, bent at the edges
+        GlassSheet(visible = sheet == PlayerSheet.Library, onDismiss = { sheet = PlayerSheet.None }, thickness = Thickness.Thin) {
+            LibrarySheet(np = state.nowPlaying, playlists = settings.savedPlaylists, vm = vm, haptics = haptics, onClose = { sheet = PlayerSheet.None })
         }
         SettingsPage(
             visible = sheet == PlayerSheet.Settings,

@@ -16,7 +16,8 @@ import java.io.IOException
  *  - GET u.y.qq.com/cgi-bin/musicu.fcg?data={music.musichallSong.PlayLyricInfo GetPlayLyricInfo,
  *    songMID, songID, trans:1} → req.data.lyric, .trans: base64 LRC, the Chinese translation on the
  *    same timestamps. songID must be a JSON number: as a string the answer is code 10006.
- *    crypt != 0 (encrypted QRC) is treated as a failure.
+ *    crypt != 0 is treated as a failure. With qrc:1 the lyric is instead QQ's encrypted QRC (hex),
+ *    word-timed: asked for first, the LRC only when that can't be read (see [parsePlayQrc]).
  *  - fallback GET c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg?songmid=&format=json&nobase64=1&g_tk=5381
  *    → lyric, trans (plain LRC; trans came back empty when tested); code -1901: no lyrics.
  *  Lyric text may carry HTML entities (&#58; for ':'), decoded before parsing.
@@ -128,12 +129,25 @@ internal class QQMusicProvider(
         }
     }
 
+    /** The word-timed QRC when it can be read; the plain LRC otherwise */
     private suspend fun playLyric(song: Song): ParsedLyrics? {
+        val qrc = try {
+            playLyricInfo(song, qrc = true)?.let(::parsePlayQrc)
+        } catch (e: IOException) {
+            if (Http.isOffline(e)) throw e
+            log("QQ Music QRC failed, asking for the LRC: $e")
+            null
+        }
+        if (qrc != null) return qrc
+        val body = playLyricInfo(song, qrc = false) ?: return null
+        return parsePlayLyric(body)
+    }
+
+    private suspend fun playLyricInfo(song: Song, qrc: Boolean): String? {
         val mid = song.mid.filter(Char::isLetterOrDigit)
         val data = """{"comm":{"ct":24,"cv":0},"req":{"module":"music.musichallSong.PlayLyricInfo","method":"GetPlayLyricInfo",""" +
-            """"param":{"songMID":"$mid","songID":${song.id},"trans":1,"roma":0,"crypt":0,"qrc":0,"type":-1}}}"""
-        val body = get("https://u.y.qq.com/cgi-bin/musicu.fcg?format=json&data=${Http.enc(data)}", HEADERS) ?: return null
-        return parsePlayLyric(body)
+            """"param":{"songMID":"$mid","songID":${song.id},"trans":1,"roma":0,"crypt":0,"qrc":${if (qrc) 1 else 0},"type":-1}}}"""
+        return get("https://u.y.qq.com/cgi-bin/musicu.fcg?format=json&data=${Http.enc(data)}", HEADERS)
     }
 
     companion object {
@@ -183,6 +197,51 @@ internal class QQMusicProvider(
             }
             return out
         }
+
+        /**
+         *  PlayLyricInfo's answer when asked for QRC: the lyric is hex, QQ's encrypted QRC (see
+         *  [QrcCipher]), each line with its words' timing. Null when there is none this can read
+         *  (then the LRC is asked for instead).
+         */
+        fun parsePlayQrc(body: String): ParsedLyrics? {
+            val req = parseJson(body, "QQ Music lyric").field("req")
+            if (req.num("code", -1) != 0L) return null
+            val data = req.field("data")
+            val hex = data.str("lyric")
+            if (hex.isBlank() || !isHex(hex)) return null
+            val content = QrcCipher.decrypt(hex)?.let(::qrcContent) ?: return null
+            if (content.contains(INSTRUMENTAL)) return ParsedLyrics(synced = false, lines = emptyList(), instrumental = true)
+            val timed = WordTiming.qrc(content)
+            if (timed.isEmpty()) return null
+            val main = LrcParser.parse(WordTiming.asLrc(timed))
+            if (main.lines.isEmpty()) return null
+            //The translation is timed to QQ's LRC, a little off the QRC's lines at times
+            val trans = LrcParser.parse(HtmlText.decode(transText(data.str("trans"))))
+            return WordTiming.attach(LrcParser.mergeTranslation(main, trans, toleranceMs = 500), timed)
+        }
+
+        /** A translation in a QRC answer: encrypted like the lyric, or base64; "" when unreadable */
+        private fun transText(s: String): String = when {
+            s.isBlank() -> ""
+            isHex(s) -> QrcCipher.decrypt(s)?.let { qrcContent(it) } ?: ""
+            else -> try {
+                fromBase64(s)
+            } catch (e: IOException) {
+                ""
+            }
+        }
+
+        /** The lyric text in a decrypted QRC: its XML's LyricContent, entities decoded; or the text itself when it isn't XML */
+        fun qrcContent(text: String): String? {
+            val t = text.trim()
+            if (!t.startsWith("<")) return t.takeIf { it.isNotEmpty() }
+            val m = QRC_CONTENT.find(t) ?: return null
+            return HtmlText.decode(m.groupValues[1])
+        }
+
+        private val QRC_CONTENT = Regex("LyricContent=\"(.*?)\"\\s*/>", RegexOption.DOT_MATCHES_ALL)
+
+        private fun isHex(s: String) = s.length % 2 == 0 && s.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }
 
         /** PlayLyricInfo's answer: base64 lyric and translation. Null when the song has none on file. */
         fun parsePlayLyric(body: String): ParsedLyrics? {

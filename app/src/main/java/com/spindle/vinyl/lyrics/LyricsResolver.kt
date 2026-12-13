@@ -174,7 +174,7 @@ internal class LyricsResolver(
         val lines = ArrayList<LyricLine>(l.lines.size)
         for (line in l.lines) {
             if (line.text.isEmpty() && (lines.isEmpty() || lines.last().text.isEmpty())) continue
-            lines += line.copy(timeMs = -1)
+            lines += line.copy(timeMs = -1, words = null)
         }
         while (lines.isNotEmpty() && lines.last().text.isEmpty()) lines.removeAt(lines.lastIndex)
         return l.copy(synced = false, lines = lines)
