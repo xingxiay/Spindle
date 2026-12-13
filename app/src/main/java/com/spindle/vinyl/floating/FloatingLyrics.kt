@@ -24,6 +24,7 @@ import com.spindle.vinyl.core.Lyrics
 import com.spindle.vinyl.core.LyricsHub
 import com.spindle.vinyl.core.LyricsState
 import com.spindle.vinyl.core.NowPlaying
+import com.spindle.vinyl.core.neighbourLines
 import com.spindle.vinyl.core.PlayerHub
 import com.spindle.vinyl.core.Settings
 import com.spindle.vinyl.core.SettingsRepository
@@ -180,8 +181,10 @@ object FloatingLyrics {
         val lines = lyrics?.lines
         val translated = lines?.any { !it.translation.isNullOrBlank() } == true
         val rows = ArrayList<LyricRow>(shown.count + 1)
-        for (k in index - shown.before..index + shown.after) {
-            val distance = abs(k - index)
+        //The neighbours skip blank lines (gaps between verses): ♪ only for the line being sung
+        val around = neighbourLines(lines, index, shown.before, shown.after)
+        for ((p, k) in around.withIndex()) {
+            val distance = abs(p - shown.before)
             val slot = when (distance) {
                 0 -> Slot.Current
                 1 -> Slot.Near

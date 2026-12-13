@@ -81,3 +81,32 @@ object LyricsHub {
     @Volatile
     var retry: () -> Unit = {}
 }
+
+/** No line in this place of [neighbourLines]: an empty row (past either end, or no lyrics at all) */
+const val NO_LINE = Int.MIN_VALUE
+
+/**
+ *  Which lines stand around line [index] in a few-line view (the floating lyrics, stage mode's 3 and 5 lines):
+ *  [before] rows above it, the line itself, [after] rows below, top to bottom. The neighbours skip the gaps
+ *  between verses (blank lines): a gap shows only while it is the line being sung, as ♪, never as an empty
+ *  row beside it. -1 (before the first line, where the song's name stands in) may come right above line 0.
+ */
+fun neighbourLines(lines: List<LyricLine>?, index: Int, before: Int, after: Int): IntArray {
+    val rows = IntArray(before + 1 + after) { NO_LINE }
+    rows[before] = index
+    if (lines == null) return rows
+    fun gap(k: Int) = k in lines.indices && lines[k].text.isBlank()
+    var k = index - 1
+    for (row in before - 1 downTo 0) {
+        while (k >= 0 && gap(k)) k--
+        if (k < -1) break
+        rows[row] = k--
+    }
+    k = index + 1
+    for (row in before + 1 until rows.size) {
+        while (k < lines.size && gap(k)) k++
+        if (k >= lines.size) break
+        rows[row] = k++
+    }
+    return rows
+}

@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.spindle.vinyl.R
 import com.spindle.vinyl.core.Lyrics
 import com.spindle.vinyl.core.NowPlaying
+import com.spindle.vinyl.core.neighbourLines
 import com.spindle.vinyl.ui.theme.LocalAmbient
 import kotlin.math.abs
 
@@ -149,9 +150,12 @@ fun LyricWindow(
         label = "lyricWindow",
     ) { i ->
         Column(Modifier.fillMaxWidth(), horizontalAlignment = horizontal, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            for (k in i - before..i + after) {
+            //The neighbours skip blank lines (gaps between verses): ♪ only for the line being sung
+            val around = neighbourLines(lyrics.lines, i, before, after)
+            for ((p, k) in around.withIndex()) {
                 val line = lyrics.lines.getOrNull(k)
-                val current = k == i
+                val current = p == before
+                val distance = abs(p - before)
                 //Before the first line there is nothing above to show: keep the window's shape
                 val text = when {
                     line == null -> " "
@@ -166,7 +170,7 @@ fun LyricWindow(
                 ) else Text(
                     text,
                     style = if (current) currentStyle else otherStyle,
-                    color = if (current) ambient.content else ambient.content.copy(alpha = if (abs(k - i) == 1) 0.45f else 0.28f),
+                    color = if (current) ambient.content else ambient.content.copy(alpha = if (distance == 1) 0.45f else 0.28f),
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = align,
