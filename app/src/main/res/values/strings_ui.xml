@@ -84,7 +84,7 @@
     <string name="ui_record_drag_skip">Change song</string>
     <string name="ui_record_drag_nothing_desc">The record stays put; tapping it still plays and pauses</string>
     <string name="ui_record_drag_scratch_desc">Turn it to move through the song, like scratching a real record</string>
-    <string name="ui_record_drag_skip_desc">Turn it clockwise for the next song, back for the previous one</string>
+    <string name="ui_record_drag_skip_desc">Slide it left to swap in the next song, right for the previous one</string>
     <string name="ui_theme_title">Theme</string>
     <string name="ui_theme_system">System</string>
     <string name="ui_theme_dark">Dark</string>

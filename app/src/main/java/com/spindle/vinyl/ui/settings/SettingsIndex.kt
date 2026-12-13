@@ -39,7 +39,7 @@ internal enum class SettingItem(
     CoverSize(SettingsCategory.Turntable, R.string.ui_cover_title, R.string.ui_cover_desc, "cover size label album art 封面 大小 标签"),
     Inertia(SettingsCategory.Turntable, R.string.ui_inertia_title, R.string.ui_inertia_desc, "inertia spin up wind down platter 惯性 转盘"),
     Tonearm(SettingsCategory.Turntable, R.string.ui_tonearm_title, R.string.ui_tonearm_desc, "tonearm arm needle stylus 唱臂 唱针"),
-    RecordDrag(SettingsCategory.Turntable, R.string.ui_record_drag_title, null, "drag swipe turn spin record scratch seek scrub skip next previous off gesture 拖动 滑动 转动 唱片 搓碟 进度 快进 后退 切歌 下一首 上一首 关闭 手势"),
+    RecordDrag(SettingsCategory.Turntable, R.string.ui_record_drag_title, null, "drag swipe turn spin record scratch seek scrub skip next previous slide swipe swap off gesture 拖动 滑动 转动 唱片 搓碟 进度 快进 后退 切歌 换唱片 左滑 右滑 下一首 上一首 关闭 手势"),
 
     ShowLyrics(SettingsCategory.Lyrics, R.string.ui_lyrics_title, R.string.ui_lyrics_desc, "lyrics show synced 歌词 显示 同步"),
     Sources(SettingsCategory.Lyrics, R.string.ui_lyrics_sources_title, R.string.ui_lyrics_sources_desc, "sources source provider order priority lrclib netease cloud music 163 qq music tencent kugou lyrics.ovh lyricsovh ovh plain english 来源 歌词源 顺序 优先 网易云 网易 QQ音乐 腾讯 酷狗 纯文本 英文"),

@@ -70,7 +70,13 @@ import com.spindle.vinyl.ui.theme.LocalAmbient
 import com.spindle.vinyl.ui.theme.Tabular
 import com.spindle.vinyl.ui.util.Haptics
 import com.spindle.vinyl.ui.util.formatTime
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.animate
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
@@ -81,11 +87,13 @@ import kotlin.math.atan2
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
-/** Turning the record this far (degrees) changes songs on letting go ([RecordDrag.Skip]) */
-private const val SKIP_DEGREES = 60f
-/** ...or this far, flicked at least this fast (degrees a second) */
-private const val SKIP_FLICK_DEGREES = 20f
-private const val SKIP_FLICK_SPEED = 600f
+/** Sliding the record this far (a share of its radius) changes songs on letting go ([RecordDrag.Skip]) */
+private const val SKIP_SLIDE = 0.45f
+/** ...or this far, flicked at least this fast (px a second) */
+private const val SKIP_FLICK_SLIDE = 0.12f
+private const val SKIP_FLICK_SPEED = 900f
+/** How long a swapped-out record waits for the next song's cover before coming back in anyway */
+private const val SKIP_WAIT_MS = 1500L
 
 /** One revolution of scratching scrubs this far */
 private const val MS_PER_REVOLUTION = 10_000f
@@ -185,7 +193,7 @@ fun TurntableDeck(
     haptics: Haptics,
     onTap: () -> Unit,
     onSeek: (Long) -> Unit,
-    /** Turning the record to change songs ([RecordDrag.Skip]): true for the next one */
+    /** Sliding the record off to change songs ([RecordDrag.Skip]): true for the next one */
     onSkip: (Boolean) -> Unit,
     /** The scrub preview position while the record is being scratched; shared with the seek bar */
     scrub: MutableState<Long?>,
@@ -210,8 +218,12 @@ fun TurntableDeck(
     val tap by rememberUpdatedState(onTap)
     val seek by rememberUpdatedState(onSeek)
     val skip by rememberUpdatedState(onSkip)
-    /** Turned far enough to change songs on letting go ([RecordDrag.Skip]): 1 next, -1 previous, 0 not */
+    /** Slid far enough to change songs on letting go ([RecordDrag.Skip]): 1 next, -1 previous, 0 not */
     val skipping = remember { mutableIntStateOf(0) }
+    /** The record slid sideways off the platter (px): followed by the finger, then swapped for the next song's */
+    val shift = remember { mutableFloatStateOf(0f) }
+    val scope = rememberCoroutineScope()
+    val swapJob = remember { arrayOfNulls<Job>(1) }
     val armRoomNow by rememberUpdatedState(armRoom)
     val playDesc = stringResource(if (playing) R.string.ui_cd_pause else R.string.ui_cd_play)
     val recordDesc = stringResource(R.string.ui_cd_record)
@@ -254,6 +266,9 @@ fun TurntableDeck(
                         lastSample = time
                     }
                     var lastTick = 0f
+                    //Change song: the record slides sideways under the finger instead of turning
+                    var shiftBase = 0f
+                    val slideVelocity = VelocityTracker1D(isDataDifferential = false)
 
                     try {
                         var cancelled = false
@@ -278,14 +293,36 @@ fun TurntableDeck(
                                 //Set to do nothing: a drag is neither a tap nor anything else
                                 if (mode == RecordDrag.Nothing) return@awaitEachGesture
                                 dragging = true
-                                engine.beginScratch()
+                                if (mode == RecordDrag.Skip) {
+                                    //Take over from a swap under way, from wherever the record is
+                                    swapJob[0]?.cancel()
+                                    shiftBase = shift.floatValue - change.position.x + down.position.x
+                                } else {
+                                    engine.beginScratch()
+                                }
                                 haptics.threshold()
                                 startPos = np?.positionAt(SystemClock.elapsedRealtime()) ?: 0L
                                 lastAngle = angleOf(change.position)
                                 sample(change.uptimeMillis)
                                 if (seekable) scrub.value = startPos
                             }
-                            if (dragging) {
+                            if (dragging && mode == RecordDrag.Skip) {
+                                val dx = shiftBase + change.position.x - down.position.x
+                                //Left for the next song, right for the previous; a way there is none resists
+                                val open = if (dx < 0) canSkip(true) else canSkip(false)
+                                shift.floatValue = if (open) dx else dx * 0.25f
+                                slideVelocity.addDataPoint(change.uptimeMillis, dx)
+                                val now = when {
+                                    dx <= -g.radius * SKIP_SLIDE && canSkip(true) -> 1
+                                    dx >= g.radius * SKIP_SLIDE && canSkip(false) -> -1
+                                    else -> 0
+                                }
+                                if (now != skipping.intValue) {
+                                    skipping.intValue = now
+                                    if (now != 0) haptics.threshold()
+                                }
+                                change.consume()
+                            } else if (dragging) {
                                 //Near the spindle the angle is meaningless; just follow along
                                 val a = angleOf(change.position)
                                 if ((change.position - c).getDistance() > g.radius * 0.12f) {
@@ -302,17 +339,6 @@ fun TurntableDeck(
                                     if (seekable) {
                                         scrub.value = (startPos + (total / 360f * MS_PER_REVOLUTION).toLong()).coerceIn(0L, duration)
                                     }
-                                    if (mode == RecordDrag.Skip) {
-                                        val now = when {
-                                            total >= SKIP_DEGREES && canSkip(true) -> 1
-                                            total <= -SKIP_DEGREES && canSkip(false) -> -1
-                                            else -> 0
-                                        }
-                                        if (now != skipping.intValue) {
-                                            skipping.intValue = now
-                                            if (now != 0) haptics.threshold()
-                                        }
-                                    }
                                 }
                                 lastAngle = a
                                 change.consume()
@@ -324,14 +350,27 @@ fun TurntableDeck(
                         } else {
                             val target = scrub.value
                             if (mode == RecordDrag.Skip) {
-                                //Far enough round, or a quick flick that way
-                                val v = velocity.calculateVelocity()
+                                //Far enough over, or a quick flick that way
+                                val dx = shift.floatValue
+                                val v = slideVelocity.calculateVelocity()
                                 val way = when {
                                     skipping.intValue != 0 -> skipping.intValue
-                                    abs(total) >= SKIP_FLICK_DEGREES && abs(v) >= SKIP_FLICK_SPEED && (v > 0) == (total > 0) && canSkip(total > 0) -> if (total > 0) 1 else -1
+                                    abs(dx) >= g.radius * SKIP_FLICK_SLIDE && abs(v) >= SKIP_FLICK_SPEED && (v < 0) == (dx < 0) && canSkip(dx < 0) -> if (dx < 0) 1 else -1
                                     else -> 0
                                 }
-                                engine.endScratch(0f)
+                                val oldArt = n0?.artKey
+                                swapJob[0] = scope.launch {
+                                    if (way == 0) {
+                                        animate(shift.floatValue, 0f, animationSpec = spring(dampingRatio = 0.75f, stiffness = 380f)) { x, _ -> shift.floatValue = x }
+                                        return@launch
+                                    }
+                                    //Off the way it was going, the next song's record in from the other side once its cover is here
+                                    val out = side * 1.15f
+                                    animate(shift.floatValue, -way * out, animationSpec = tween(200, easing = FastOutLinearInEasing)) { x, _ -> shift.floatValue = x }
+                                    //The coroutines one, not the pointer scope's
+                                    kotlinx.coroutines.withTimeoutOrNull(SKIP_WAIT_MS) { snapshotFlow { np?.artKey }.first { it != oldArt } }
+                                    animate(way * out, 0f, animationSpec = spring(dampingRatio = 0.82f, stiffness = 260f)) { x, _ -> shift.floatValue = x }
+                                }
                                 if (way != 0) {
                                     skip(way > 0)
                                     haptics.confirm()
@@ -351,6 +390,12 @@ fun TurntableDeck(
                             if (engine.scratching) engine.endScratch(0f)
                             scrub.value = null
                             skipping.intValue = 0
+                            //A slide that ended without a release (cancelled) goes back on the platter
+                            if (mode == RecordDrag.Skip && swapJob[0]?.isActive != true && shift.floatValue != 0f) {
+                                swapJob[0] = scope.launch {
+                                    animate(shift.floatValue, 0f, animationSpec = spring(dampingRatio = 0.75f, stiffness = 380f)) { x, _ -> shift.floatValue = x }
+                                }
+                            }
                         }
                     }
                 }
@@ -370,6 +415,7 @@ fun TurntableDeck(
                 artKey = nowPlaying?.artKey,
                 label = { label },
                 armRoom = { armRoom },
+                discShift = { shift.floatValue },
                 arm = { arm.value },
                 lift = { lift.value },
                 chrome = { 1f - collapse() },
@@ -453,6 +499,8 @@ fun DeckScene(
     chrome: () -> Float = { 1f },
     labelText: String = "",
     labelSubText: String = "",
+    /** The record slid sideways off the platter (px), changing songs */
+    discShift: () -> Float = { 0f },
 ) {
     val skin = LocalAmbient.current.skin
     BoxWithConstraints(modifier) {
@@ -478,8 +526,11 @@ fun DeckScene(
                     val s = g.radius / g0.radius
                     scaleX = s
                     scaleY = s
-                    translationX = g.center.x - g0.center.x
+                    val slid = discShift()
+                    translationX = g.center.x - g0.center.x + slid
                     translationY = g.center.y - g0.center.y
+                    //Fades as it leaves, so it never sits over the rest of the screen
+                    alpha = 1f - (abs(slid) / sidePx).coerceIn(0f, 1f) * 0.7f
                 },
         )
         Tonearm(

@@ -83,7 +83,7 @@
     <string name="ui_record_drag_skip">切歌</string>
     <string name="ui_record_drag_nothing_desc">唱片不动；点按仍可播放和暂停</string>
     <string name="ui_record_drag_scratch_desc">像真唱片一样搓碟，转动即可快进或后退</string>
-    <string name="ui_record_drag_skip_desc">顺时针转下一首，逆时针转上一首</string>
+    <string name="ui_record_drag_skip_desc">向左滑换下一首的唱片，向右滑回上一首</string>
     <string name="ui_theme_title">主题</string>
     <string name="ui_theme_system">跟随系统</string>
     <string name="ui_theme_dark">深色</string>
